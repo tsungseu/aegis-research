@@ -1,5 +1,6 @@
 {
   "pages": [
+    "pages/auth/index",
     "pages/watch/index",
     "pages/market/index",
     "pages/portfolio/index",

@@ -1,6 +1,7 @@
 // Run only via verify_paired_ui.py, using a disposable account.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {AEGIS_PAIR_DESK:D,AEGIS_PAIR_MINI:M,AEGIS_PAIR_SHOTS:out}=process.env;
+const {installPhone,authToken,scan}=require('./identity_browser.cjs');
 for(const url of [D,M]){
   if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(url)||Number(new URL(url).port)<10000)throw Error('Disposable test ports required');
 }
@@ -26,7 +27,7 @@ async function main(){
   const shown=async(sel)=>w(sel).first().waitFor({state:'visible'});
   const row=s=>w(`#pp-records [data-symbol="${s}"]`);
   const api=async()=>{
-    const res=await phone.request.post(M+'/api',{headers:{'X-Aegis-Client':'mini-v1'},data:{action:'paperState',args:{}}});
+    const res=await phone.request.post(M+'/api',{headers:{'X-Aegis-Client':'mini-v1',Authorization:'Bearer '+await authToken(phone)},data:{action:'paperState',args:{}}});
     assert.equal(res.status(),200);
     return (await res.json()).result;
   };
@@ -87,7 +88,9 @@ async function main(){
     if(submit){await mc('confirm');await see('持仓市值');}
   }
   try{
-    await Promise.all([desktop.goto(D+'/?page=paper'),phone.goto(M+'/?page=paper')]);
+    await installPhone(phone);
+    await desktop.goto(D+'/?page=paper');
+    await scan(desktop,phone,M);
     await w('[data-act=paper-claim]').waitFor({state:'visible',timeout:36000});
     await see('领取 $1,000');await shown('#paper-graph canvas');
     assert.equal((await api()).account.active,false);
@@ -235,7 +238,7 @@ async function main(){
       await check('shared');
       await wc('tab','trades');await tap('成交');await see('策略调仓');
       assert.match(await w('#pp-records').innerText(),/自动交易/);
-      await Promise.all([desktop.reload(),phone.reload()]);
+      await desktop.reload();await scan(desktop,phone,M);
       await shown('[data-act=paper-auto-stop]');await see('已开启');
       await mc('automation');await see('关闭自动交易');await mc('autoStop');
       await shown('[data-act=paper-auto-open]');await see('开启自动交易');
@@ -260,7 +263,8 @@ async function main(){
     }
     await wc('tab','rules');await mc('rules');
     const id=(await api()).workspace;
-    assert.match(id,/^[0-9A-F]{4}-[0-9A-F]{4}$/);
+    assert.match(id,/^[0-9A-F]{12}$/);
+    assert.equal(id,await phone.evaluate(()=>JSON.parse(localStorage.getItem('aegis-wechat-v1')).user.number));
     assert.ok((await w('#pp-records').innerText()).includes(id));await see(id);
     await wc('tab','positions');await mc('rules');
     await w('#pp-size').fill('99999');await shown('#pp-issue');
@@ -326,7 +330,7 @@ async function main(){
     await wc('tab','history');await tap('资金流水');await see('开户赠金');
     assert.equal(await w('#pp-records [data-event]').count(),updated.trades+1);
     await check('ledger');
-    await Promise.all([desktop.reload(),phone.reload()]);
+    await desktop.reload();await scan(desktop,phone,M);
     await shown('#pp-equity');await see('持仓市值');
     assert.equal((await parity('reopened both')).revision,updated.revision);
     await wc('tool','strategy');await shown('[data-act=paper-strategy][data-value=etf][aria-pressed=true]');

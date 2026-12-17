@@ -59,6 +59,7 @@ def _home(dm, jobs):
     # 时间戳、覆盖范围与每个币种明细分开传递，观察标的不扩展策略日历。
     return {"assets": items, "strategyDate": market["date"], "coverage": market["coverage"],
             "groups": market["groups"], "watchRevision": market["watchRevision"],
+            "favorites": pack["favorites"], "schema": market["schema"], "factory": market["factory"],
             "revision": market["configRevision"], "defense": market["defense"],
             "catalog": market["catalog"], "venues": market["venues"], "fx": market["fx"],
             "warnings": market["warnings"], "defaults": market["defaults"], "diag": model["diag"],
@@ -162,7 +163,7 @@ class MobileService:
             return _study((dm.config_path, dm.data_dir), dm.fingerprint(), freq, years)
         if action == "log":
             return sync_log(dm)
-        if action in ("discover", "probe"):
+        if action in ("discover", "probe", "favorite", "workspaceVersion"):
             return self._work(dm, action, args)
         if action == "sync":
             self.jobs.start(dm, "sync")
@@ -170,7 +171,7 @@ class MobileService:
         if action == "premium":
             self.jobs.start(dm, "quotes")
             return self.jobs.snapshot()["jobs"]["quotes"]
-        if action in ("groups", "enlist", "configure", "remove", "save", "preview"):
+        if action in ("groups", "enlist", "configure", "remove", "save", "preview", "strategySettings"):
             with self.lock:
                 dm = self.maker()
                 expected = {"groups": dm.watch_revision, "save": dm.ledger_revision}.get(action, dm.config_revision)

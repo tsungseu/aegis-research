@@ -11,8 +11,14 @@ Page({
  onShow(){
    this._hidden=false
    const s=net.settings()
-   this.setData({...u.flags(),url:s.url,paired:!!s.key,key:'',error:''})
+   const profile=net.profile()
+   if(!profile)return net.loginPage()
+   this.setData({...u.flags(),number:profile.number,fixed:net.fixed,url:s.url,paired:!!s.key,key:'',error:''})
    this.load()
+ },
+ async logout(e){
+   const all=u.value(e)==='all'
+   if(await net.confirm(all?'退出所有设备':'退出登录',all?'所有网页和手机都将退出。已开启的自动交易会继续运行。':'当前手机将退出。已开启的自动交易会继续运行。','退出'))await net.logout(all)
  },
  onHide(){net.stop(this);this.setData({key:''})},onUnload(){net.stop(this)},
  async load(){
@@ -78,6 +84,7 @@ Page({
    this.setData({pairing:true,error:''})
    try{
      await net.configure(url,key)
+     if(!net.profile())return net.loginPage('网关已切换，请重新登录')
      if(this._live)this._live.stop()
      this._live=null
      this.setData({expanded:false,paired:!!key,key:'',url:net.settings().url,logging:false,log:[],work:[],storage:false,stats:[],fx:[]})
@@ -87,10 +94,9 @@ Page({
  },
  async forget(){
    if(!await net.confirm('解除配对','清除本机保存的网关地址和配对密钥，恢复默认地址。','解除'))return
+   try{await net.request('authLogout',{everywhere:false})}catch(_){}
    wx.removeStorageSync('aegis-endpoint');wx.removeStorageSync('aegis-key')
-   if(this._live){this._live.stop();this._live=null}
-   net.resetWorkspace()
-   this.setData({url:net.settings().url,key:'',paired:false,connected:false,logging:false,storage:false,stats:[],fx:[]});this.load()
+   net.loginPage('已解除配对')
  },
  theme(e){const red=u.value(e)==='red';wx.setStorageSync('aegis-red',red);this.setData({red})},
  guide(){this.setData({help:!this.data.help})},

@@ -72,7 +72,7 @@ const wx=window.wx={
   },
   pageScrollTo:o=>screen.scrollTop=o.scrollTop||0,
   navigateTo:o=>route(o.url,'push'),redirectTo:o=>route(o.url,'replace'),
-  reLaunch:o=>route(o.url,'tab'),switchTab:o=>route(o.url,'tab'),navigateBack:()=>back()
+  reLaunch:o=>{route(o.url,'tab');o.complete?.()},switchTab:o=>route(o.url,'tab'),navigateBack:()=>back()
 }
 function put(root,path,val){
   const fields=path.replace(/\[(\d+)\]/g,'.$1').split('.')
@@ -217,6 +217,8 @@ if(!wx.getStorageSync('aegis-endpoint'))wx.setStorageSync('aegis-endpoint',windo
 app.onLaunch?.()
 const query=new URLSearchParams(location.search)
 const initial=query.get('page')
-const safe=config.pages.find(p=>p==='pages/'+initial+'/index')||config.pages[0]
+const safe=wx.getStorageSync('aegis-wechat-v1')&&!query.has('scene')?
+  config.pages.find(p=>p==='pages/'+initial+'/index')||config.pages[0]:config.pages[0]
 route(safe+'?'+query,'tab')
+app.onShow?.()
 })()

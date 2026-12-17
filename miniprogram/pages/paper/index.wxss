@@ -59,7 +59,7 @@
 .pRow .ticker{font-size:21rpx;gap:13rpx;line-height:1.45}.pRow .small{font-size:24rpx}
 .pRow .subline{margin-top:6rpx;color:#b2bccd}.pRow .hint{font-size:22rpx;margin-top:5rpx}
 .info{padding-top:0}.info .between{padding:9rpx 0}.info .hint{margin-top:15rpx}
-.paper .chooseSeg{margin-top:22rpx}.quoted{font-size:43rpx;line-height:1.46;margin-top:10rpx}
+.paper .chooseSeg{margin-top:22rpx}.paper .chooseSeg .part{padding-left:4rpx;padding-right:4rpx}.quoted{font-size:43rpx;line-height:1.46;margin-top:10rpx}
 .actionbar{background:#151924;padding:5rpx;border-radius:12rpx}.sidepick{height:69rpx;color:#a7b0c3}
 .facts{margin-top:25rpx}
 .stepper{background:#151923;border:1rpx solid #394255;border-radius:10rpx;margin:15rpx 0}

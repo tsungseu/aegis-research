@@ -280,6 +280,7 @@ class LiveWorker:
             mtime=config.stat().st_mtime_ns
             if self.dm is None or self.cfg_time!=mtime:
                 self.dm=DataManager(config,ref.data_dir)
+                self.dm.owner_id=getattr(ref,"owner_id",None)
                 self.cfg_time=mtime
             self.step(self.dm)
         except Exception:

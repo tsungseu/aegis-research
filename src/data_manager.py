@@ -271,12 +271,27 @@ class DataManager:
 
     def load_holdings(self) -> pd.DataFrame:
         records = json.loads(self.holdings_path.read_text(encoding="utf-8-sig")) if self.holdings_path.exists() else []
+        if isinstance(records, dict) and records.get("format") == "portfolio-v2":
+            records = records.get("positions")
         if not isinstance(records, list) or any(
             not isinstance(r, dict) or not {"symbol", "shares"}.issubset(r)
             or r["shares"] is None for r in records
         ):
             raise ValueError("持仓文件应为包含 symbol 和 shares 的记录数组。")
         return clean_holdings(pd.DataFrame(records))
+
+    def cash_cny(self):
+        if not self.holdings_path.exists():
+            return 0.
+        try:
+            data = json.loads(self.holdings_path.read_text(encoding="utf-8-sig"))
+            if isinstance(data, dict) and data.get("format") == "portfolio-v2":
+                value = float(data["cash"])
+                if 0 <= value <= 1e15:
+                    return value
+        except (ValueError, TypeError, KeyError, OSError):
+            pass
+        return 0.
 
     @property
     def ledger_revision(self) -> str:
@@ -287,7 +302,7 @@ class DataManager:
         with _LOCK:
             return self.ledger_revision, self.load_holdings()
 
-    def save_holdings(self, df: pd.DataFrame, *, expected_revision: str | None = None) -> None:
+    def save_holdings(self, df: pd.DataFrame, *, expected_revision: str | None = None, cash=None) -> None:
         clean = clean_holdings(df)
         with _LOCK:
             if expected_revision is not None and expected_revision != self.ledger_revision:
@@ -298,7 +313,12 @@ class DataManager:
             unknown = set(clean.symbol) - {a["symbol"] for a in cfg["universe"] + [cfg["defensive_asset"]]}
             if unknown:
                 raise ValueError("请先添加标的 " + "、".join(sorted(unknown)))
-            data = json.dumps(clean.to_dict("records"), ensure_ascii=False, indent=2, allow_nan=False)
+            payload = clean.to_dict("records")
+            if cash is not None:
+                if not 0 <= cash <= 1e15:
+                    raise ValueError("可用现金无效。")
+                payload = {"format": "portfolio-v2", "cash": cash, "positions": payload}
+            data = json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False)
             _replace(self.holdings_path, lambda p: p.write_text(data, encoding="utf-8"))
 
     def _parquet_path(self, symbol: str) -> Path:

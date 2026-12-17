@@ -1,7 +1,7 @@
 // Streamlit 自定义组件消息协议。仅接受同源父窗口发来的 render。
 const origin = window.location.origin;
 const queue = [];
-let active = null, onBoot = null;
+let active = null, onBoot = null, binding='';
 const send = (type, extra={}) => parent.postMessage({isStreamlitMessage:true, type:'streamlit:'+type, ...extra}, origin);
 
 function flush(){
@@ -18,7 +18,7 @@ function flush(){
 let seq=0;
 export function rpc(action, args={}){
   return new Promise((resolve,reject)=>{
-    queue.push({message:{id:Date.now().toString(36)+'-'+(++seq),action,args}, resolve,reject});
+    queue.push({message:{id:Date.now().toString(36)+'-'+(++seq),action,args,binding}, resolve,reject});
     flush();
   });
 }
@@ -28,6 +28,13 @@ export function connect(boot){
     if(ev.origin!==origin || ev.source!==parent || ev.data?.type!=='streamlit:render')return;
     const p=ev.data.args?.packet;
     if(!p)return;
+    if(p.binding)binding=p.binding;
+    if(p.guest){
+      binding='';
+      if(active){clearTimeout(active.timer);active.resolve(p);active=null;}
+      while(queue.length)queue.shift().reject(Error('请重新登录'));
+      onBoot(p);return;
+    }
     if(p.id==='boot'){ onBoot(p); return; }
     if(active && p.id===active.message.id){
       clearTimeout(active.timer);

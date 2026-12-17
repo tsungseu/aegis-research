@@ -25,10 +25,10 @@ export function estimate(q,side,input,feeRate,slipRate){
   return {price:px/1e6,cap,fee:fee/1e6,total:(gross+(buy?fee:-fee))/1e6,issue};
 }
 const hot=['AAPL','QQQ','NVDA','SPY','TSLA','VOO','MSFT','GLD','RBLX','VKTX','510300.SH','3033.HK'];
-export function filterQuotes(rows,key,group){
+export function filterQuotes(rows,key,group,favorites=new Set()){
   const query=String(key||'').trim().toUpperCase(),alias=tickerAlias(query);
   const rank=q=>q.symbol===alias?-20:q.maxSell>0?-10:hot.includes(q.symbol)?hot.indexOf(q.symbol):100;
-  return rows.filter(q=>(group==='all'||group===q.kind||(group==='held'&&q.maxSell>0))&&
+  return rows.filter(q=>(group==='all'||group===q.kind||(group==='held'&&q.maxSell>0)||(group==='stars'&&favorites.has(q.symbol)))&&
     (!query||q.symbol===alias||[q.symbol,q.name,q.group].join(' ').toUpperCase().includes(query)))
     .sort((a,b)=>rank(a)-rank(b)||a.symbol.localeCompare(b.symbol));
 }

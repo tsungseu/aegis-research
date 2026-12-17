@@ -29,7 +29,23 @@ async function main() {
   try {
     const port = Number(process.env.PORT || 8501);
     assert(Number.isSafeInteger(port)&&port>0&&port<65536);
-    await page.goto("http://localhost:"+port,{waitUntil:"domcontentloaded"});
+    const isolated=process.env.AEGIS_TEST_RESEARCH==='1';
+    await page.goto('http://127.0.0.1:'+port,{waitUntil:"domcontentloaded"});
+    if(isolated){
+      const {installPhone,scan}=require('./identity_browser.cjs');
+      const phone=await context.newPage();
+      await installPhone(phone);await scan(page,phone,process.env.AEGIS_PAIR_MINI,{after:'watch'});
+      await phone.close();
+    }else{
+      await wait('#sign-in:not([hidden])');
+      assert.equal(await loc('#desk').isVisible(),false);
+      assert.equal(await loc('.pub-row').count(),7);
+      await loc('[data-quote="1"]').click();
+      assert.match(await loc('#pub-chart').innerText(),/SPY/);
+      assert.deepEqual(errors,[]);
+      console.log('PASS guest view, public quotes and private workspace guard');
+      return;
+    }
     await wait("#desk:not([hidden])");
     assert.equal(await page.title(),"Aegis Research");
     assert.match(await loc(".brand").innerText(),/Aegis Research/);

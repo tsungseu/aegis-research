@@ -35,6 +35,7 @@ class TerminalTests(unittest.TestCase):
         shutil.copyfile(ROOT / "tests/fixtures/universe.yaml", path)
         self.dm = DataManager(path, self.work)
         init = DataManager.__init__
+        self.original_init = init
         self.enterContext(patch.object(DataManager, "__init__", lambda dm: init(dm, path, self.work)))
         self.enterContext(patch.object(DataManager, "get_live_qdii_premiums", return_value={
             "513100.SH": 0.04, "513500.SH": 0.015, "513180.SH": None}))
@@ -66,7 +67,15 @@ class TerminalTests(unittest.TestCase):
 
 
     def boot(self):
-        self.app.run()
+        from src.access import DesktopAccess
+        from tests.identity_support import issue, store, web_state
+        with patch.object(DataManager, "__init__", self.original_init):
+            auth = store(self.work / "auth")
+            state = web_state(auth, issue(auth))
+        self.app.session_state["identity"] = state
+        with patch("src.access.desktop", return_value=DesktopAccess(auth)), \
+                patch.object(auth.spaces, "manager", return_value=self.dm):
+            self.app.run()
         self.assertFalse(self.app.exception, [e.message for e in self.app.exception])
         self.assertFalse(self.app.error, [e.value for e in self.app.error])
         components = self.app.get("component_instance")

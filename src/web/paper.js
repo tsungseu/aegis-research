@@ -86,6 +86,7 @@ class PaperDesk{
     try{
       const status=await request('Version');
       if(this.gone||this.busy||this.epoch!==epoch)return;
+      if(JSON.stringify(status.favorites)!==JSON.stringify(this.d.favorites))this.stars(status.favorites);
       const l=status.auto?.live,prev=this.d.auto?.live;
       this.watch();
       if(status.version!==this.d.version||this.offline||l?.serial!==prev?.serial||l?.connected!==prev?.connected||
@@ -133,7 +134,7 @@ class PaperDesk{
       const fromWorker=d.auto.enabled&&d.account.history[0]?.automatic;
       toast(revised?fromWorker?'已同步自动交易结果':'已同步另一端的账户变动':'已同步另一端的策略与资金范围','info',2300);
     }
-    this.d=d;this.offline=false;
+    this.d=d;this.offline=false;S.favorites=new Set(d.favorites||[]);
     if(first||toggled||changedSelection||newAccount||d.auto.enabled){
       this.autoMode=d.auto.enabled?d.auto.mode:d.selection.mode;
       this.interval=d.auto.interval;
@@ -162,22 +163,28 @@ class PaperDesk{
     $('#pp-account').innerHTML=view.account(d,false);
     this.list();this.ticket();this.ledger();
     if(first||prior?.symbol!==this.symbol)this.locate();
-    $('#pp-symbol').innerHTML=view.symbolHead(this.q);
+    $('#pp-symbol').innerHTML=view.symbolHead(this.q,S.favorites.has(this.symbol));
     if(first||prior?.symbol!==this.symbol||toggled||prior?.day!==this.q.day||prior?.live!==this.q.live||
       (!this.q.live&&prior?.price!==this.q.price)||JSON.stringify(prior?.trend)!==JSON.stringify(this.q.trend))drawChart(this.q,this.d);
     else updateQuote(this.q,this.d);
     if(hadFocus)$('#pp-size')?.focus({preventScroll:true});
     this.buttons();
   }
+  stars(items){
+    if(this.gone)return;
+    this.d.favorites=items;S.favorites=new Set(items);
+    $('#pp-symbol').innerHTML=view.symbolHead(this.q,S.favorites.has(this.symbol));
+    this.list();
+  }
   list(reset=false){
     const root=$('#pp-symbols'),top=reset?0:root.scrollTop;
-    const rows=filterQuotes(this.d.quotes,this.query,this.group),s=tickerAlias(this.query);
+    const rows=filterQuotes(this.d.quotes,this.query,this.group,S.favorites),s=tickerAlias(this.query);
     const canFind=/^[A-Z][A-Z0-9]{0,7}(?:-[A-Z]{1,2})?$/.test(s)&&!this.d.quotes.some(q=>q.symbol===s);
     $('#pp-count').textContent=rows.length;
-    $('#pp-filters').innerHTML=segments('paper-group',[['all','全部'],['stock','股票'],['etf','ETF'],['held','持仓']],this.group,'flat');
+    $('#pp-filters').innerHTML=segments('paper-group',[['all','全部'],['stars','星标'],['stock','股票'],['etf','ETF'],['held','持仓']],this.group,'flat');
     root.innerHTML=(canFind?act('paper-find',icon('search',14)+'联网查找 '+esc(s),'核验美国上市证券',s,'pp-lookup'):'')+
       (rows.length?rows.map((q,i)=>view.symbolRow(q,this.symbol,i)).join(''):
-      empty(this.group==='held'?'没有符合条件的持仓':'无匹配证券，请核对完整代码',act('paper-clear','显示全部','','','btn tight'),'search'));
+      empty(this.group==='held'?'没有符合条件的持仓':this.group==='stars'?'点击证券名称旁的星标即可收藏':'无匹配证券，请核对完整代码',act('paper-clear','显示全部','','','btn tight'),'search'));
     root.scrollTop=top;
   }
   ledger(){
@@ -270,7 +277,7 @@ class PaperDesk{
       const active=el.dataset.value===symbol;
       el.classList.toggle('chosen',active);el.setAttribute('aria-pressed',String(active));
     }
-    $('#pp-symbol').innerHTML=view.symbolHead(q);
+    $('#pp-symbol').innerHTML=view.symbolHead(q,S.favorites.has(q.symbol));
     this.locate();
     if(changed)drawChart(q,this.d);
     this.ticket();
@@ -395,6 +402,11 @@ class PaperDesk{
       case 'paper-collapse':this.root.classList.remove('pp-open');break;
       case 'paper-clear':this.query='';$('#pp-query').value='';this.group='all';this.list(true);break;
       case 'paper-group':this.group=v;this.list(true);break;
+      case 'paper-star':{
+        const result=await rpc('favorite',{symbol:v,selected:!S.favorites.has(v)});
+        if(!this.gone)this.stars(result.favorites);
+        return;
+      }
       case 'paper-select':case 'paper-buy':case 'paper-sell':return this.select(v,action==='paper-sell'?'sell':'buy');
       case 'paper-inspect':return this.select(v,'buy',true);
       case 'paper-side':this.side=v;this.amount='';this.percent=0;this.ticket();break;

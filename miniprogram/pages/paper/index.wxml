@@ -28,8 +28,8 @@
     </view>
     <view class="section pad"><view class="h2">模拟交易规则</view>
       <view class="help">支持手动买卖、量化调仓和自动交易。自动交易默认关闭，仅使用模拟资金。</view>
-      <view class="hint">仅供练习，不可充值、转账或提现。同一电脑网关下的设备共用这个账户。</view>
-      <view class="hint">工作区编号 {{workspace}} · 可在 Web「账户规则」核对</view>
+      <view class="hint">仅供练习，不可充值、转账或提现。使用同一微信账户登录即可跨设备同步。</view>
+      <view class="hint">微信账户 {{workspace}} · 可在 Web「账户规则」核对</view>
     </view>
   </block>
   <block wx:elif="{{place==='home'&&a.active}}">
@@ -91,12 +91,12 @@
     <view class="section">
       <view class="between slim tap" bindtap="rules"><view class="bold ink">账户明细与规则</view><view class="link small">{{showRules?'收起':'展开'}}</view></view>
       <view class="pad info" wx:if="{{showRules}}">
-        <view class="between"><text>工作区编号</text><text class="num">{{workspace}}</text></view>
+        <view class="between"><text>微信账户</text><text class="num">{{workspace}}</text></view>
         <view class="between"><text>开户赠金</text><text class="num">$1,000.00</text></view>
         <view class="between"><text>已实现盈亏</text><text class="num">{{a.closed}}</text></view>
         <view class="between"><text>累计模拟费用与滑点</text><text class="num">{{a.feesText}}</text></view>
         <view class="between"><text>按已记录高点计算回撤</text><text class="num">{{a.draw}}</text></view>
-        <view class="hint">每个工作区共用一个模拟账户。不可充值、提现、融资或卖空。单边滑点 0.15%，费用 0.08%，美股最小 0.001 股。默认按收盘价模拟。盘中模式仅使用有效的富途实时价，不向券商发出委托。</view>
+        <view class="hint">每个微信账户只能领取一次赠金。不可充值、提现、融资或卖空。单边滑点 0.15%，费用 0.08%，美股最小 0.001 股。默认按收盘价模拟。盘中模式仅使用有效的富途实时价，不向券商发出委托。</view>
       </view>
     </view>
     <view class="caption">{{job.message||'跨市场 ETF 和汇率在「我的」更新。各证券按其标注日期估值。'}}</view>
@@ -131,7 +131,11 @@
         <view class="spark {{q.tone}}"><view class="base"></view><view class="line" wx:for="{{q.spark}}" wx:key="index" style="{{item}}"></view></view>
         <view class="link small">切换</view>
       </view>
-      <view class="hint">{{q.source}} · {{q.when}} · USD</view>
+        <view class="between"><view class="hint">{{q.source}} · {{q.when}} · USD</view>
+          <view class="row small gap {{starred?'amber':'muted'}}" bindtap="favorite">
+            <image class="smicon" src="{{starred?'/assets/watch-on.png':'/assets/watch.png'}}"/>{{starred?'已星标':'星标'}}
+          </view>
+        </view>
       <view class="hint" wx:if="{{q.currency!=='USD'}}">原价 {{q.localPrice}} {{q.currency}}　1 {{q.currency}} = {{q.rate}} USD</view>
     </view>
     <view class="section pad">

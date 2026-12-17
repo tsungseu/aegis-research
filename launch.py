@@ -72,7 +72,7 @@ def main():
             if occupied:
                 if not running(port, path):
                     raise SystemExit(f"端口 {port} 正在被其他服务或另一工作区占用，请关闭旧服务或更换端口。")
-                print(f"复用本机端口 {port}。请确认两端显示的工作区编号一致。", flush=True)
+                print(f"复用本机端口 {port}。请确认两端登录后的账户编号一致。", flush=True)
                 continue
             proc = subprocess.Popen([sys.executable, "-B", "-u", *cmd], cwd=ROOT)
             children.append(proc)
@@ -86,6 +86,9 @@ def main():
             else:
                 raise SystemExit(f"端口 {port} 的服务未能就绪。")
         urls = [f"http://{HOST}:{p}/?page=paper" for p in ports]
+        from src.wechat import WeChat
+        if not WeChat.load(ROOT).ready:
+            print("微信登录待配置。当前仅开放公开行情，请用 setup-wechat.cmd 配置本机登录。", flush=True)
         print(f"\n工作区 {workspace_id(ROOT / 'data')}\nWeb 模拟交易  {urls[0]}\n微信端预览   {urls[1]}\n", flush=True)
         if args.check:
             return

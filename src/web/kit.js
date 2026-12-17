@@ -15,10 +15,14 @@ export function read(key,fallback){
     return typeof v===typeof fallback?v:fallback;
   }catch{return fallback;}
 }
-export function remember(key,value){try{localStorage.setItem('aegis.'+key,JSON.stringify(value));}catch{}}
+// Device storage is limited to chart presentation. Personal selections stay in memory.
+export function remember(key,value){
+  if(['stars','watch','symbol'].includes(key))return;
+  try{localStorage.setItem('aegis.'+key,JSON.stringify(value));}catch{}
+}
 export const S={
   market:null, model:null, feed:{quotes:{},jobs:{}}, log:null, assets:new Map(), diag:new Map(), tape:new Map(),
-  page:'desk', symbol:read('symbol','QQQ'), watch:read('watch','all'), watchSort:'config', inspector:'quote', favorites:new Set(read('stars',[])),
+  page:'desk', symbol:'QQQ', watch:'all', watchSort:'config', inspector:'quote', favorites:new Set(),
   interval:'D', range:126, unit:read('unit','native'), chartKind:'price', gridRange:63, gridLine:false, horizon:63,
   layers:read('layers',{ma:true,long:true,stop:true,vol:true}), candle:'candle', tv:'NASDAQ:QQQ',
   collapsed:read('collapsed',{watch:false,risk:false}), zoom:'', tool:'', density:read('density','normal'),

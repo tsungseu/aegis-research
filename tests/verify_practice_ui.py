@@ -9,10 +9,13 @@ import uvicorn
 from mobile_gateway import create_app
 from src.mobile import MobileService
 from src.data_manager import DataManager
+from tests.identity_support import authenticated_gateway
+import json
 
 with tempfile.TemporaryDirectory(dir=os.environ.get('AEGIS_TEMP') or None) as tmp:
     service=MobileService(lambda:DataManager(data_dir=Path(tmp)))
-    app=create_app(service=service)
+    access,account=authenticated_gateway(tmp,service)
+    app=create_app(access=access)
     with socket.socket() as sock:
         sock.bind(('127.0.0.1',0))
         port=sock.getsockname()[1]
@@ -24,7 +27,7 @@ with tempfile.TemporaryDirectory(dir=os.environ.get('AEGIS_TEMP') or None) as tm
                 if server.started:break
                 time.sleep(.05)
             if not server.started:raise RuntimeError("test gateway not started")
-            env=dict(os.environ,AEGIS_DEMO_URL=f'http://127.0.0.1:{port}')
+            env=dict(os.environ,AEGIS_DEMO_URL=f'http://127.0.0.1:{port}',AEGIS_TEST_ACCOUNT=json.dumps(account))
             subprocess.run(['node',str(ROOT/'tests/practice_ui.cjs')],cwd=ROOT,env=env,check=True)
             a=service.request('paperState',{})['account']
             assert a['active'] and a['cash']>=0 and a['revision']==6 and a['gift']==1000

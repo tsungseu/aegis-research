@@ -9,6 +9,7 @@ import json
 import logging
 import os
 from pathlib import Path
+import re
 import secrets
 import socket
 from threading import Thread
@@ -20,7 +21,7 @@ import uvicorn
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
-from starlette.responses import JSONResponse
+from starlette.responses import FileResponse, JSONResponse, Response
 from starlette.routing import Route, WebSocketRoute, Mount
 from starlette.staticfiles import StaticFiles
 from starlette.websockets import WebSocket, WebSocketDisconnect
@@ -31,7 +32,9 @@ if __name__ == "__main__":
         lambda record: not record.getMessage().startswith("No runtime found, using MemoryCacheStorageManager")
     )
 
-from src.mobile import MobileService
+from src.access import MobileAccess
+from src.identity import identity
+from src.wechat import LoginError, RateLimited, SessionExpired
 from src.practice_sync import workspace_id
 
 BASE = Path(__file__).resolve().parent
@@ -55,6 +58,9 @@ def authorized(scope, token: str, public: str, candidate: str) -> bool:
     if origin and not (parsed.hostname == "servicewechat.com" and parsed.scheme == "https"):
         if parsed.scheme not in ("https", "http") or parsed.netloc.lower() != headers.get("host", "").lower():
             return False
+    if public and host == public:
+        # Only a loopback reverse proxy terminating TLS may assert this header.
+        return peer in LOCAL and headers.get("x-forwarded-proto") == "https"
     if not token:
         return local and not headers.get("x-forwarded-for")
     return bool(isinstance(candidate, str) and candidate.isascii() and secrets.compare_digest(token, candidate))
@@ -74,12 +80,14 @@ def _diff(now, previous):
     return patch
 
 
-def create_app(service=None, token="", public=""):
+def create_app(token="", public="", *, access=None):
     if token and (len(token) < 24 or not token.isascii() or any(ch.isspace() for ch in token)):
         raise ValueError("配对密钥至少使用 24 个不含空格的 ASCII 字符。")
-    if public and not token:
-        raise ValueError("配置网关域名需同时设置 AEGIS_KEY。")
-    service = service or MobileService()
+    if public and (token or not re.fullmatch(r"(?:[a-z0-9][a-z0-9-]*\.)+[a-z]{2,63}", public)):
+        raise ValueError("正式网关请仅配置 HTTPS 域名，不要使用局域网配对密钥。")
+    access = access or MobileAccess()
+    if public and not access.auth.ready:
+        raise ValueError("正式网关需要先配置小程序身份。")
 
     async def api(request: Request):
         if not (request.headers.get("x-aegis-client") == "mini-v1"
@@ -96,8 +104,23 @@ def create_app(service=None, token="", public=""):
             obj = json.loads(data)
             if not isinstance(obj, dict):
                 raise ValueError("请输入有效参数。")
-            result = await run_in_threadpool(service.request, obj.get("action"), obj.get("args", {}))
+            if set(obj) - {"action", "args"}:
+                raise ValueError("无效的请求字段。")
+            header = request.headers.get("authorization", "")
+            bearer = header[7:] if re.fullmatch(r"Bearer [A-Za-z0-9_-]{43}", header) else ""
+            peer = request.client.host if request.client else ""
+            if peer not in LOCAL and obj.get("action") != "authInfo":
+                return _reply({"error": "请通过 HTTPS 网关登录。"}, 403)
+            if public and request.headers.get("x-forwarded-proto") == "https":
+                peer = request.headers.get("x-real-ip", peer)[:64]
+            result = await run_in_threadpool(access.request, obj.get("action"), obj.get("args", {}), bearer, peer)
             return _reply({"result": result})
+        except SessionExpired as exc:
+            return _reply({"error": str(exc)}, 401)
+        except RateLimited as exc:
+            return _reply({"error": str(exc)}, 429)
+        except LoginError as exc:
+            return _reply({"error": str(exc)}, 400)
         except (TypeError, KeyError, json.JSONDecodeError, UnicodeError, RecursionError, OverflowError):
             return _reply({"error": "数据格式错误，请刷新后重试。"}, 400)
         except ValueError as exc:
@@ -115,12 +138,23 @@ def create_app(service=None, token="", public=""):
             if not isinstance(obj, dict) or not authorized(ws, token, public, obj.get("key", "")):
                 await ws.close(code=4403)
                 return
-            sent = monotonic()
+            if not ws.client or ws.client.host not in LOCAL:
+                await ws.close(code=4403)
+                return
+            bearer = obj.get("session", "")
+            user = await run_in_threadpool(access.auth.verify, bearer, "mini")
+            service = access.service(user)
+            verified = sent = monotonic()
             while True:
+                if obj is not None or monotonic() - verified >= 2:
+                    await run_in_threadpool(access.auth.verify, bearer, "mini")
+                    verified = monotonic()
                 if obj is not None:
                     if not isinstance(obj, dict) or obj.get("op") not in ("watch", "ping"):
                         raise ValueError("订阅请求无效。")
                     if obj.get("op") == "watch":
+                        if obj.get("session", bearer) != bearer:
+                            raise SessionExpired()
                         spec = await run_in_threadpool(service.stream_spec, obj)
                         service.feed.watch(client, spec)
                         cursor = previous = None
@@ -145,25 +179,37 @@ def create_app(service=None, token="", public=""):
                     obj, task = task.result(), None
         except (WebSocketDisconnect, ConnectionError, asyncio.TimeoutError):
             pass
+        except SessionExpired:
+            await ws.close(code=4401)
         except (KeyError, TypeError, ValueError, RecursionError):
             await ws.close(code=4400)
         finally:
             if task:
                 task.cancel()
                 await asyncio.gather(task, return_exceptions=True)
-            service.feed.release(client)
+            access.feed.release(client)
 
     async def health(request):
         info = {"app": "Aegis Research", "ok": True, "paired": bool(token)}
-        if not public and not token and request.client and request.client.host in LOCAL:
+        if (not token and request.client and request.client.host in LOCAL and
+                request.url.hostname in LOCAL and not request.headers.get("x-forwarded-for")):
             info["workspace"] = workspace_id(BASE / "data")
         return _reply(info)
+
+    async def preview(request):
+        # The user's preview folder may contain private standalone research reports.
+        name = request.path_params.get("path") or "index.html"
+        if name not in {"index.html", "bundle.js", "runtime.js", "preview.css", "LICENSE.miniprogram-compiler.txt"}:
+            return Response(status_code=404)
+        if not request.client or request.client.host not in LOCAL or request.url.hostname not in LOCAL:
+            return Response(status_code=404)
+        return FileResponse(BASE / "mobile_preview" / name, headers={"Cache-Control": "no-store"})
 
     app = Starlette(routes=[Route("/health", health), Route("/api", api, methods=["POST"]),
                             WebSocketRoute("/stream", stream),
                             Mount("/assets", app=StaticFiles(directory=BASE / "miniprogram/assets")),
-                            Mount("/", app=StaticFiles(directory=BASE / "mobile_preview", html=True))])
-    app.state.service = service
+                            Route("/{path:path}", preview)])
+    app.state.access = access
     return app
 
 
@@ -202,7 +248,7 @@ def main():
         return
     host = "127.0.0.1"
     key = os.getenv("AEGIS_KEY", "")
-    public = os.getenv("AEGIS_PUBLIC_HOST", "").lower().strip()
+    public = identity().wx.host
     if args.lan:
         if public:
             raise SystemExit("局域网调试和正式域名配置请分别启动。")
@@ -215,20 +261,21 @@ def main():
         if not key:
             key = secrets.token_urlsafe(24)
             print("本次临时配对密钥（请勿分享）", key, flush=True)
-        print("局域网调试仅适用于可信网络。传输未加密，请勿在公共网络中使用。")
+        print("局域网 HTTP 仅用于测试连通性和访客行情。登录请使用 HTTPS。")
     print(f"Aegis Research · http://{host}:{args.port}   Ctrl+C 退出", flush=True)
     logging.getLogger("streamlit").setLevel(logging.ERROR)
     server = create_app(token=key, public=public)
-    from src.practice_auto import ensure_runner
-    runner = ensure_runner(server.state.service.maker())
+    auth = server.state.access.auth
+    runners = auth.spaces.resume(auth.accounts()) if auth.ready else []
     if args.open and not args.lan:
         Thread(target=open_preview, args=(args.port,), daemon=True).start()
     try:
         uvicorn.run(server, host=host, port=args.port, proxy_headers=False, access_log=False,
                     ws_max_size=8192, ws_ping_interval=15, ws_ping_timeout=15)
     finally:
-        runner.stop.set()
-        server.state.service.feed.close()
+        for runner in runners:
+            runner.stop.set()
+        server.state.access.feed.close()
 
 
 if __name__ == "__main__":

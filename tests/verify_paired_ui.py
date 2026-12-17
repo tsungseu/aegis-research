@@ -69,6 +69,22 @@ def main():
         for name in ("app.py", "mobile_gateway.py"):
             shutil.copy2(ROOT / name, root / name)
         shutil.copyfile(ROOT / "tests/fixtures/universe.yaml", root / "config/universe.yaml")
+        # Only the upstream provider is simulated in this disposable copy.
+        with (root / "src/identity.py").open("a", encoding="utf8") as mock:
+            mock.write('''
+class OfflineProvider(WeChat):
+    def __init__(self):
+        super().__init__("wx"+"c"*16, secrets.token_hex(16))
+    def exchange(self, code):
+        return "offline-" + code.split("_")[0]
+    def qr_image(self, scene):
+        (ROOT/"wx-scene").write_text(scene, encoding="utf8")
+        import base64
+        return "data:image/png;base64," + base64.b64encode((ROOT/"src/web/mark.png").read_bytes()).decode()
+@lru_cache(maxsize=1)
+def identity():
+    return Identity(ROOT, OfflineProvider())
+''')
         if live=="replay":
             # Replace only the feed and exchange clock in the temporary copy.
             # No fixture or replay switch is installed in either application.
@@ -115,12 +131,40 @@ def main():
                 port2 = free_port()
                 mini = "http://127.0.0.1:" + str(port2)
                 spawn(servers, root, "mini", ["mobile_gateway.py", "--port", str(port2)], mini + "/health")
-                subprocess.run(["node", str(ROOT / "tests/paired_ui.cjs")], cwd=ROOT, check=True, timeout=220,
+                if os.environ.get("AEGIS_TEST_RESEARCH") == "1":
+                    from urllib.request import Request
+                    env = dict(os.environ, PORT=str(port1), AEGIS_PAIR_MINI=mini,
+                               AEGIS_URL=mini, AEGIS_REPLAY_ROOT=str(root))
+                    subprocess.run(["node",str(ROOT/"tests/browser_smoke.cjs")], cwd=ROOT, env=env, check=True, timeout=185)
+                    req = Request(mini+"/api", data=json.dumps({"action":"authWechat","args":{"code":"reader_test"}}).encode(),
+                                  headers={"Content-Type":"application/json", "X-Aegis-Client":"mini-v1"})
+                    with urlopen(req, timeout=10) as response:
+                        env["AEGIS_TEST_ACCOUNT"]=json.dumps(json.load(response)["result"])
+                    subprocess.run(["node",str(ROOT/"tests/mobile_ui.cjs")], cwd=ROOT, env=env, check=True, timeout=185)
+                    return
+                auth_ui = os.environ.get("AEGIS_TEST_IDENTITY") == "1"
+                browser_test = "identity_ui.cjs" if auth_ui else "paired_ui.cjs"
+                subprocess.run(["node", str(ROOT / "tests" / browser_test)], cwd=ROOT, check=True, timeout=250,
                                env=dict(os.environ, AEGIS_PAIR_DESK=web, AEGIS_PAIR_MINI=mini,
                                         AEGIS_REPLAY_ROOT=str(root)))
             assert not (root / "data/portfolio_holdings.json").exists()
             assert original == (root / "config/universe.yaml").read_bytes()
-            con = sqlite3.connect(root / "data/practice/ledger.sqlite3")
+            assert not (root / "data/practice/ledger.sqlite3").exists()
+            ledgers = list((root / "data/users").glob("*/data/practice/ledger.sqlite3"))
+            if auth_ui:
+                assert len(ledgers) == 2
+                for ledger in ledgers:
+                    db = sqlite3.connect(ledger)
+                    try:
+                        assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+                        rows = [json.loads(r[0]) for r in db.execute("SELECT record FROM events")]
+                        assert len([r for r in rows if r["side"] == "gift"]) == 1
+                    finally:
+                        db.close()
+                print("PASS two isolated ledgers, each with exactly one opening credit")
+                return
+            assert len(ledgers) == 1
+            con = sqlite3.connect(ledgers[0])
             try:
                 assert con.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
                 events = [json.loads(r[0]) for r in con.execute("SELECT record FROM events ORDER BY id")]

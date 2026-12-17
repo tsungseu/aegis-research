@@ -57,9 +57,10 @@ export function symbolRow(q,selected,i){
       <span class="${side(q.move)}">${pct(q.move,2,true)}</span>
     </button>`;
 }
-export function symbolHead(q){
+export function symbolHead(q,star=false){
   return `<div class="pp-quote"><div class="pp-symtitle">
     <button data-act="paper-search" title="搜索其他证券">${mark(q)}<strong>${esc(q.symbol)}</strong>${icon('chevron',14)}</button>
+    ${act('paper-star',icon('star',16,star),star?'取消星标':'添加星标',q.symbol,'icon-button mini star '+(star?'starred':''))}
     <span class="truncate" title="${esc(q.name)}">${esc(q.name)}</span>
     <span class="badge neutral">${label(q)}</span></div>
     <div class="pp-last">${sign(q.move,price(q.price))}${sign(q.move,pct(q.move,2,true))}</div></div>
@@ -126,8 +127,8 @@ export function ledgerTab(d,section,events,more,sel){
   if(section==='rules')return `<div class="pp-rules">
     ${a.active?`<div class="pp-totals">${sr('已实现盈亏',delta(a.realized))}${sr('回撤',pct(a.drawdown))}${sr('累计费用',usd(a.fees,4))}
       ${sr('累计滑点',usd(a.slip,4))}${sr('累计分红',usd(a.dividends,4))}</div>`:''}
-    <p>工作区编号 <b class="bright">${esc(d.workspace)}</b>。微信端可在开户页或账户明细中核对编号。若不同，请连接此电脑上同一目录启动的网关。</p>
-    <p>同一电脑工作区共用 $1,000 虚拟美元。仅能领取一次，不可充值、提现、融资或卖空。模拟资金与人民币台账分开记录。</p>
+    <p>微信账户 <b class="bright">${esc(d.workspace)}</b>。可以在小程序的「我的」或账户明细中核对编号。</p>
+    <p>每个微信账户可领取一次 $1,000 虚拟美元。不可充值、提现、融资或卖空。模拟资金与人民币台账分开记录。</p>
     <p>单边滑点 ${pct(d.slip)}，模拟费用 ${pct(d.fee)}。美股允许 0.001 股，其他市场按交易单位取整。非美元标的按对应汇率折算为美元。</p>
     <p>手动运行策略时可选资金范围。自动交易默认关闭，开启后管理全账户，包含手动持仓。请保持电脑和本地服务运行。两端都可关闭，持仓保留。</p>
     <p>收盘模式按标注日期的收盘价模拟，美股交易日收盘后检查止损。盘中模式按富途 OpenD 实时价模拟，日线选股，交易时段每次有效推送检查止盈止损，按所选分钟周期调仓。绿点标记实时报价，其余仅供参考。</p>

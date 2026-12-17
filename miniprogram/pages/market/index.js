@@ -115,7 +115,6 @@ Page({
    try{
      const result=await net.write(remove?'remove':this.data.edit?'configure':'enlist',{...a,name:a.name.trim(),
        exposure_group:a.exposure_group.trim(),lot_size:Number(a.lot_size),revision:this.home.revision})
-     if(remove&&u.saved().includes(a.symbol))u.star(a.symbol)
      net.app().group=!remove&&a.group?'group:'+a.group:'all'
      this.online=null
      this.setData({query:'',market:'ALL',mode:'search',saving:false,busy:true,rows:[],leaders:[]})

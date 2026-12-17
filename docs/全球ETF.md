@@ -73,7 +73,7 @@
 - 若搜索服务未返回基金，但有完整代码，可以点击「按完整代码核验」。普通股票、指数、无法匹配基金身份或币种不明的标的会被拒绝。部分交易所的基金被统一标记为 EQUITY。沪深用[天天基金名录](https://fund.eastmoney.com/js/fundcode_search.js)核对，印度 NSE 用[交易所上市 ETF 文件](https://www.nseindia.com/static/market-data/securities-available-for-trading)核对。
 - 少数在源站归类异常的挂牌产品使用已核对的代码、正式名称和币种联合识别。资料包括 [BOVA11](https://www.blackrock.com/br/products/251816/)、[XACT Sverige](https://www.xact.se/sv/Products)、[FNZ](https://www.smartinvest.co.nz/funds-and-performance/etf-performance)、[NAFTRAC](https://www.blackrock.com/mx/intermediarios/productos/251895/ishares-naftrac-fund)、[STX40](https://satrix.co.za/media/92279?inline=true#page=1)、[0820EA](https://www.aminvest.com/f4gbmetf/fund-information) 和 [TDEX](https://www.set.or.th/en/market/product/etf/quote/TDEX/factsheet)。其他无法核实的个股不会因为名称含 ETF 就自动入池。
 - 新增境外基金的交易单位在供应商未提供时默认按 1 份估算。真实交易单位、币种、手续费、交易时间及券商可交易性请另行核对。境内 ETF 固定按 100 份整手，QDII 可开启溢价监控，已识别境外指数的场内基金保留监控。报价为可取得的复权收盘，可能存在延迟或历史修订。
-- 日线、汇率和配置保存在本机。`config/universe.yaml` 的 `watch_only` 保存观察基金，`watch_groups` 保存自选分组，`universe` 保存轮动资产。星标、当前分组和布局偏好在当前浏览器本地保存。升级前保留自己的配置及 `data/` 目录。网页支持读写本机文件，请只在可信环境中使用。
+- 每个微信账户有自己的 `config/universe.yaml`。`watch_only` 保存观察基金，`watch_groups` 保存自选分组，`universe` 保存轮动资产。星标保存在各自的服务端账本中，两端共用。布局偏好保留在本机。
 
 ## 交互参考
 

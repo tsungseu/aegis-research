@@ -12,7 +12,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from . import charts
+from . import charts, practice_sync
 from .data_manager import DataManager, HOLDING_COLS, clean_holdings
 from .feeds import FeedJobs
 from .listing import configure_etf, preview_etf
@@ -182,7 +182,8 @@ def quote_bundle(fingerprint: tuple, _dm: DataManager, _data: tuple) -> dict:
             "defense": _dm.cfg["defensive_asset"]["symbol"], "watch": _dm.cfg.get("tradingview_watchlist", []),
             "quotes": quotes, "tapes": tapes, "fx": fx, "date": date, "coverage": coverage, "warnings": warnings,
             "first": str(tradable[0].date()) if date else None, "days": len(tradable), "preview": rows(preview.reset_index()),
-            "defaults": _dm.cfg["strategy"], "schema": PARAMETERS}
+            "defaults": _dm.cfg["strategy"], "factory": _dm.cfg.get("factory_strategy", _dm.cfg["strategy"]),
+            "schema": PARAMETERS}
 
 
 def quote_stats(tape: pd.DataFrame, native: bool = False) -> dict:
@@ -383,11 +384,13 @@ def index_tape(dm: DataManager) -> str:
     return "[]"
 
 class Workstation:
-    """无状态请求 + 每个浏览器会话独立的参数。所有写操作经过服务端校验。"""
+    """账户配置跨端同步。临时研究情景、溢价覆盖和试算只留在会话内。"""
 
     def __init__(self, dm: DataManager, state: dict, feeds: FeedJobs):
         self.dm, self.state, self.feeds = dm, state, feeds
         self.state.setdefault("options", initial_options(dm))
+        if getattr(dm, "owner_id", None):
+            self.state["options"].update(strategy=dm.cfg["strategy"].copy(), cash=dm.cash_cny())
 
     def process(self, message: dict) -> dict:
         dm = self.dm
@@ -395,6 +398,12 @@ class Workstation:
         args = message.get("args", {})
         if not isinstance(args, dict):
             raise ValueError("请求格式无效。")
+        if action == "workspaceVersion":
+            return practice_sync.workspace_version(dm)
+        if action == "favorite":
+            if set(args) != {"symbol", "selected"} or not isinstance(args["symbol"], str):
+                raise ValueError("星标请求无效。")
+            return {"favorites": practice_sync.favorites(dm, args["symbol"], args["selected"])}
         if isinstance(action, str) and action.startswith("paper"):
             # Both clients load the workspace's model, never a browser's temporary research scenario.
             service = desktop_service(dm.data_dir.resolve().as_posix())
@@ -416,6 +425,21 @@ class Workstation:
         response = {}
         old = self.state["options"]
         changes = {}
+        shared = bool(getattr(dm, "owner_id", None))
+        if action == "strategySettings":
+            if not shared or set(args) != {"revision", "strategy"} or args["revision"] != dm.config_revision:
+                raise ValueError("账户参数已更新，请刷新后重新核对。")
+            from .practice_auto import enabled
+            options = options_after(dm, old, {"strategy": args["strategy"]})
+            with practice_sync.store(dm) as db:
+                if enabled(db):
+                    raise ValueError("请先关闭自动交易，再调整轮动参数。")
+                dm.cfg.setdefault("factory_strategy", dm.cfg["strategy"].copy())
+                dm.cfg["strategy"] = options["strategy"]
+                dm.save_config()
+            old = options
+            response["notice"] = "已保存轮动参数，两端同步生效。"
+            action = "reload"
         if action == "groups":
             dm.save_groups(args.get("groups"), str(args.get("revision", "")))
             return {"groups": dm.cfg.get("watch_groups", []), "watchRevision": dm.watch_revision,
@@ -434,10 +458,14 @@ class Workstation:
                 ok, detail = True, configure_etf(dm, args, new=action == "enlist")
             else:
                 ok, detail = dm.remove_asset(str(args.get("symbol", "")))
+                if ok and shared:
+                    practice_sync.favorites(dm, str(args.get("symbol", "")), False)
             if not ok:
                 raise ValueError(detail)
             response["notice"] = detail
         elif action == "apply":
+            if shared and "strategy" in args:
+                raise ValueError("请从策略参数页保存账户配置。")
             changes = args
         elif action == "restore":
             changes = {"strategy": dm.cfg["strategy"].copy()}
@@ -449,7 +477,8 @@ class Workstation:
         options = options_after(dm, old, changes)
         if action == "save":
             book = ledger_rows(args.get("rows"), dm)
-            dm.save_holdings(book, expected_revision=str(args.get("revision", "")))
+            dm.save_holdings(book, expected_revision=str(args.get("revision", "")),
+                             cash=options["cash"] if shared else None)
             response["notice"] = "持仓已保存，信号和调仓计划已重算。"
         self.state["options"] = options
         cfg = {**dm.cfg, "strategy": options["strategy"]}
@@ -495,6 +524,7 @@ class Workstation:
                                             model["account"]["weights"])}
         if action in ("bootstrap", "reload", "add", "remove", "enlist", "configure"):
             response["market"] = quote_bundle(fingerprint, dm, all_data)
+            response["favorites"] = practice_sync.favorites(dm) if shared else []
             response["log"] = sync_log(dm)
         response.update(model=model, feed=feed)
         return response

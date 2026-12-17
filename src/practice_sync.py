@@ -1,7 +1,7 @@
 """Cross-process state for the desktop and the private mini-program gateway.
 
-Only the personal workspace is shared. No socket, LAN exposure or broker is
-needed by the desktop. A transaction owns the ledger and its data version.
+Each authenticated account owns a separate database. A transaction owns the
+ledger and its data version, including the once-only virtual funding event.
 """
 from contextlib import contextmanager
 import hashlib
@@ -22,6 +22,9 @@ def workspace_id(directory):
 @contextmanager
 def store(dm, *, writing=True):
     directory = dm.data_dir / "practice"
+    owner = getattr(dm, "owner_id", None)
+    if owner and not (directory / "ledger.sqlite3").is_file():
+        raise ValueError("模拟账本缺失，请恢复备份。")
     directory.mkdir(exist_ok=True, parents=True)
     db = sqlite3.connect(directory / "ledger.sqlite3", timeout=15, isolation_level=None)
     try:
@@ -38,6 +41,8 @@ def store(dm, *, writing=True):
                 COMMIT;
             """)
         db.execute("BEGIN IMMEDIATE" if writing else "BEGIN")
+        if owner and read(db, "principal") != owner:
+            raise ValueError("账本归属校验未通过，已暂停访问。")
         yield db
         db.commit()
     except BaseException:
@@ -87,6 +92,31 @@ def legacy_selection(db):
 
 def selection(a):
     return (a or {}).get("selection", {"mode": "mixed", "scope": "cash", "version": 0})
+
+
+def favorites(dm, symbol=None, selected=None):
+    """Idempotent per-symbol edits preserve simultaneous changes on another device."""
+    known = {a["symbol"] for a in dm.all_assets}
+    if symbol is not None and (not isinstance(symbol, str) or type(selected) is not bool or len(symbol)>32):
+        raise ValueError("请核对自选代码。")
+    if symbol is not None and selected and symbol not in known:
+        from .practice_quotes import PracticeQuotes
+        if symbol not in PracticeQuotes().book(dm)[0]:
+            raise ValueError("请先核对模拟证券或将标的加入自选。")
+    with store(dm, writing=symbol is not None) as db:
+        items = read(db, "favorites", [])
+        if symbol is not None:
+            if selected and symbol not in items:
+                items.append(symbol)
+            elif not selected and symbol in items:
+                items.remove(symbol)
+            put(db, "favorites", items)
+        return items
+
+
+def workspace_version(dm):
+    return {"revision": dm.config_revision, "ledgerRevision": dm.ledger_revision,
+            "favorites": favorites(dm)}
 
 
 def publish_premiums(dm, values):

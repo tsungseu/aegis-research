@@ -67,7 +67,22 @@
     </block>
   </block>
   <block wx:else>
-    <view class="panel"><view wx:for="{{rules}}" wx:key="0" class="option"><view class="muted">{{item[0]}}</view><view class="num">{{item[1]}}</view></view></view>
+    <view class="panel" wx:if="{{showParams}}">
+      <view class="chead hair">轮动参数<text class="link small" bindtap="params" data-v="reset">恢复默认</text></view>
+      <view class="option" wx:for="{{params}}" wx:key="key">
+        <text class="grow">{{item.name}}</text>
+        <input type="digit" style="width:162rpx" class="field right" value="{{item.value}}" data-v="{{index}}" bindinput="changeParam"/>
+        <text class="muted small">{{item.unit}}</text>
+      </view>
+      <view class="caption">保存后将同步到 Web 端。修改前请先关闭自动交易。</view>
+      <view class="warning" wx:if="{{paramError}}">{{paramError}}</view>
+      <view class="pad row gap"><view class="ghost" bindtap="params" data-v="cancel">取消</view>
+        <view class="act grow" bindtap="saveParams">{{saving?'保存中…':'保存并同步'}}</view></view>
+    </view>
+    <view class="panel" wx:else>
+      <view class="chead hair">轮动参数<text class="link small" bindtap="params" data-v="edit">编辑参数</text></view>
+      <view wx:for="{{rules}}" wx:key="0" class="option"><view class="muted">{{item[0]}}</view><view class="num">{{item[1]}}</view></view>
+    </view>
     <view class="caption">回测按实际周末或月末交易日换仓，非调仓日也检查止损。冷静期结束后重设风控高点。当前信号只基于日线及本地持仓，不会向券商提交委托。</view>
   </block>
   <view class="footspace"></view>

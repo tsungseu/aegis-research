@@ -28,6 +28,7 @@ Page({
  practice(){wx.navigateTo({url:'/pages/paper/index?mode=global'})},
  data:{...u.flags(),mode:'signal',modes:[['signal','轮动信号'],['test','策略回测'],['rules','风控规则']],
    busy:true,error:'',calculating:false,testError:'',day:'',rows:[],picks:[],rules:[],active:'',readout:'',
+   showParams:false,params:[],paramError:'',saving:false,
    years:1,freq:'W-FRI',choices:[[1,'近 1 年'],[3,'近 3 年'],[0,'全部']],monthHeaders:['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月','全年'],
    metrics:[],months:[],events:[],showAll:false,range:''},
  onShow(){
@@ -36,7 +37,7 @@ Page({
      this.workspace=net.app().workspace||0;this.home=this.series=null
      this.setData({busy:true,mode:'signal',error:'',testError:'',day:'',rows:[],picks:[],rules:[],metrics:[],months:[],events:[]})
    }
-   this.load()
+   if(!this.data.showParams)this.load()
  },
  onHide(){this.token=(this.token||0)+1;net.stop(this)},onUnload(){this.onHide()},
  onResize(){this.setData(u.flags(),()=>this.draw())},
@@ -51,8 +52,36 @@ Page({
  },
  mode(e){
    const mode=u.value(e)
-   this.setData({mode})
+   this.setData({mode,showParams:false})
    if(mode==='test')this.run()
+ },
+ params(e){
+   if(!this.home||this.data.saving)return
+   const op=u.value(e)
+   if(op==='cancel')return this.setData({showParams:false,paramError:''})
+   const data=op==='reset'?this.home.factory:this.home.defaults
+   if(op!=='reset')this.editRevision=this.home.revision
+   const params=Object.entries(this.home.schema).map(([key,[min,max,step,name,unit]])=>{
+     const factor=unit==='%'?100:unit==='‱'?10000:1
+     return {key,name,unit,factor,value:String(Number((data[key]*factor).toFixed(7))),
+       min:Number((min*factor).toFixed(6)),max:Number((max*factor).toFixed(6))}
+   })
+   this.setData({showParams:true,params,paramError:''})
+ },
+ changeParam(e){this.setData({['params['+u.value(e)+'].value']:e.detail.value})},
+ async saveParams(){
+   if(this.data.saving)return
+   const strategy={}
+   for(const p of this.data.params){
+     if(!/^\d+(\.\d+)?$/.test(p.value)||+p.value<p.min||+p.value>p.max)return net.notice(p.name+' 范围 '+p.min+' 至 '+p.max)
+     strategy[p.key]=Number((+p.value/p.factor).toFixed(10))
+   }
+   this.setData({saving:true,paramError:''})
+   try{
+     await net.write('strategySettings',{revision:this.editRevision,strategy})
+     this.setData({showParams:false});await this.load();net.notice('已同步轮动参数')
+   }catch(e){this.setData({paramError:e.message})}
+   finally{this.setData({saving:false})}
  },
  open(e){u.open(u.value(e))},settings(){u.tab('settings')},portfolio(){u.tab('portfolio')},
  toggle(e){const id=u.value(e);this.setData({active:this.data.active===id?'':id})},

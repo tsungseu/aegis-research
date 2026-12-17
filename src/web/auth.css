@@ -1,0 +1,55 @@
+#sign-in{height:100dvh;display:flex;flex-direction:column;overflow:auto;background:var(--bg)}
+.login-bar,.login-foot{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 clamp(18px,3vw,64px);flex:none}
+.login-bar{height:62px;background:#1b202c;border-bottom:1px solid var(--line)}
+.login-mode{display:flex;align-items:center;gap:6px;color:#aab4c6}
+.login-foot{font-size:12px;min-height:39px;border-top:1px solid var(--line);color:var(--quiet)}
+.login-body{width:min(1160px,94%);margin:auto;display:grid;grid-template-columns:1.52fr minmax(380px,1fr);padding:40px 0;align-items:center}
+.pub-market{padding-right:clamp(28px,5vw,86px);min-width:0}
+.pub-price,.pub-axis{display:flex;align-items:center;justify-content:space-between}
+.pub-price h2{font-size:21px;gap:12px}
+.pub-price h2 span{font-size:14px;font-weight:400;color:#aab4c6}
+.pub-price strong{font-size:31px;font-weight:600;margin-right:16px;color:var(--bright);letter-spacing:-.6px}
+.pub-price strong+span{font-size:17px}
+.pub-range{line-height:1.85;text-align:right;color:#99a4b9}
+.pub-trend{position:relative;padding-right:55px;margin-top:8px}
+.pub-trend svg{display:block;width:100%;height:clamp(138px,20vh,223px);overflow:visible}
+.pub-trend span{position:absolute;right:0;top:8%;transform:translateY(-50%);font-size:12px;color:var(--quiet)}
+.pub-trend span+span{top:92%}
+.pub-axis{font-size:12px;color:var(--quiet);margin:2px 54px 25px 0}
+.pub-head,.pub-row{display:grid;grid-template-columns:minmax(0,1fr) 22% 24%;align-items:center;gap:0;text-align:right;width:100%;padding:0 14px;min-height:clamp(34px,4.5vh,46px);font-size:14px;border-bottom:1px solid var(--line)}
+.pub-head{min-height:32px;font-size:12px;color:#9ca5b9;background:var(--panel);border-top:1px solid var(--line)}
+.pub-row:hover{background:var(--hover)}
+.pub-row[aria-pressed=true]{background:#1c2b47;box-shadow:inset 3px 0 0 var(--blue)}
+.pub-head span:first-child,.pub-row span:first-child{text-align:left;color:#9ca5b9;font-size:13px;text-overflow:ellipsis;overflow:hidden}
+.pub-row b{display:inline-block;min-width:68px;font-size:14px;color:var(--bright);font-weight:600}
+.login-panel{background:var(--panel);border:1px solid #303746;border-radius:10px;padding:46px 36px;display:flex;justify-content:center}
+.login-content{width:min(312px,100%);text-align:center}
+.login-content h1{font-size:23px;color:var(--bright);font-weight:600;margin-bottom:9px}
+.login-content p{font-size:13px;line-height:1.8;color:#a9b3c6}
+#qr-area{display:flex;flex-direction:column;align-items:center;margin:28px auto}
+.login-state{background:#191e29;border:1px solid #323a4a;border-radius:6px;padding:30px 22px;width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+.login-state>.ico{color:#7a9ad7;margin-bottom:5px}
+.login-state b{font-size:16px;color:var(--bright)}
+.login-content .login-action{height:38px;background:var(--blue);color:white;width:100%;margin-top:16px;font-size:14px}
+.login-content .login-action:hover{background:#4279ff}
+.login-benefit{border-top:1px solid #333b4b;padding-top:21px;text-align:left}
+.login-benefit b{color:var(--bright)}
+.qr-wrap{background:white;display:grid;place-items:center;padding:9px;border-radius:6px;overflow:hidden}
+.qr-wrap.scanned{position:relative}
+.qr-wrap.scanned::after{position:absolute;inset:0;content:'已扫码';display:grid;place-items:center;background:#162234f2;color:#35d1a5;font-size:20px}
+.qr-detail{margin:14px 0 4px}
+.qr-detail strong{font-size:21px;letter-spacing:3px;margin-left:6px;color:var(--bright)}
+.qr-time{color:#aab4c6;font-size:12px;display:flex;gap:20px;align-items:center;margin-top:8px}
+.qr-time button{color:#89afff}
+.appbar .account-entry{width:31px;height:31px;flex:none;background:#283853;color:#a2c1ff;border:1px solid #38578a;border-radius:50%}
+#flyout .login-identity{text-align:left;padding:10px 14px 13px;min-width:218px;border-bottom:1px solid var(--line);line-height:1.75}
+.login-identity b,.login-identity span{display:block}
+.login-identity span{font-size:12px;color:#a2adc0}
+@media(max-width:860px){
+  .login-body{grid-template-columns:1fr;max-width:530px;gap:32px;padding:22px 0;width:calc(100% - 32px)}
+  .login-panel{grid-row:1;padding:26px 18px}
+  .pub-market{padding:0}.login-bar{height:54px}
+  .pub-row b{min-width:54px}.pub-head,.pub-row{padding:0 8px}
+  .login-foot{font-size:11px;flex-wrap:wrap;gap:3px;padding-block:10px}
+  .login-content h1{font-size:21px}
+}

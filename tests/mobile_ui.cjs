@@ -8,13 +8,16 @@ const exe=process.env.EDGE_PATH||'C:/Program Files (x86)/Microsoft/Edge/Applicat
 async function main(){
   const browser=await chromium.launch({headless:true,...(fs.existsSync(exe)?{executablePath:exe}:{})})
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'zh-CN',colorScheme:'dark'})
-  const errors=[],writes=[]
+  const errors=[],writes=[],stars=[]
   let checks=0
   page.setDefaultTimeout(8000)
   page.on('pageerror',e=>errors.push(String(e.stack||e).slice(0,360)))
   await page.route('**/api',route=>{
-    const {action}=route.request().postDataJSON()
-    if(!['status','home','preview','daily','history','study','analysis','discover','probe','log'].includes(action)){
+    const {action,args}=route.request().postDataJSON()
+    if(process.env.AEGIS_TEST_RESEARCH==='1'&&action==='favorite'){
+      stars.push(args);return route.continue()
+    }
+    if(!['authInfo','authMe','workspaceVersion','status','home','preview','daily','history','study','analysis','discover','probe','log'].includes(action)){
       writes.push(action);return route.abort()
     }
     return route.continue()
@@ -46,7 +49,16 @@ async function main(){
     checks++
   }
   try{
-    await page.goto(base)
+    if(process.env.AEGIS_TEST_RESEARCH==='1'){
+      await page.addInitScript(({url,account})=>localStorage.setItem('aegis-wechat-v1',JSON.stringify({url,...account})),{url:base,account:JSON.parse(process.env.AEGIS_TEST_ACCOUNT)})
+      await page.goto(base+'/?page=watch')
+    }else{
+      await page.goto(base)
+      await has('微信一键登录');await has('公开行情');await width('guest')
+      assert.equal(await el('.a-row').count(),7);assert.deepEqual(writes,[]);assert.deepEqual(errors,[])
+      console.log('PASS mini guest page: no private requests or writes')
+      return
+    }
     await has('QQQ');await width('watch');await shot('watch')
     await tap('港股');await has('3033.HK');assert.equal(await el('.quotes-row').filter({hasText:'QQQ'}).count(),0);checks++
     await tap('全部');await click('unit');await has('人民币');await click('unit')
@@ -77,7 +89,8 @@ async function main(){
       console.log('PASS intraday history, minute intervals and source')
     }
     await tap('日K');await click('step',1);await has('本地复权');await click('step',0);await ready('quotation')
-    await click('star');await has('已星标');await click('star')
+    await click('star');await has('已星标');await click('star');await text('星标').waitFor()
+    assert.deepEqual(stars,[{symbol:'QQQ',selected:true},{symbol:'QQQ',selected:false}])
     await tap('分析');await has('蒙特卡洛');await ready('annual');await ready('fan');await width('analysis');await shot('analysis')
     await tap('21 日');await has('第 21 日');await ready('fan');await click('toggle');await click('back')
     await has('逐笔成交');await click('back')
@@ -102,15 +115,15 @@ async function main(){
     await tap('策略回测');await has('累计收益',21000);await ready('returns');await width('study');await shot('backtest')
     await tap('月频');await has('累计收益',23000);await tap('近 3 年');await has('累计收益',23000);await tap('全部');await has('累计收益',23000);await ready('returns')
     console.log('PASS research / monthly and weekly backtests')
-    await tab('我的');await has('电脑网关');await has('本地数仓');await width('settings');await shot('settings')
+    await tab('我的');await has('行情网关');await has('本地数仓');await width('settings');await shot('settings')
     await tap('富途行情');await has('官方 OpenD');await tap('富途行情')
     await tap('红涨绿跌');assert.ok(await el('.root.red').count());checks++;await tap('绿涨红跌')
-    await tap('电脑网关');await has('配对密钥');await click('pair');await has('增量同步')
+    await tap('行情网关');await has('配对密钥');await click('pair');await has('增量同步')
     await tab('自选');await has('QQQ');await page.setViewportSize({width:320,height:670});await page.waitForTimeout(250);await width('320')
     await el('.quotes-row').filter({hasText:'QQQ'}).first().click()
     await has('五档盘口');await ready('quotation');await width('320 quote')
     assert.deepEqual(writes,[]);assert.deepEqual(errors,[])
-    console.log('PASS settings / small display, '+checks+' visible or state checks. No writes, no page exceptions.')
+    console.log('PASS settings / small display, '+checks+' visible or state checks. Only disposable star + unstar, no page exceptions.')
   }catch(e){
     console.error('FAIL',errors,(await scr.innerText()).slice(0,350))
     await shot('failed');throw e

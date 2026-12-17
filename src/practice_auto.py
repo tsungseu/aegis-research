@@ -399,6 +399,7 @@ class Runner:
     def __init__(self, dm):
         self.directory = dm.data_dir.resolve()
         self.config = dm.config_path.resolve()
+        self.owner_id = getattr(dm, "owner_id", None)
         self.stop = threading.Event()
         self.thread = threading.Thread(target=self._loop, name="aegis-paper", daemon=True)
         self.thread.start()
@@ -406,7 +407,7 @@ class Runner:
     def _loop(self):
         from .data_manager import DataManager
         from .practice_live import LiveWorker
-        ref = SimpleNamespace(data_dir=self.directory)
+        ref = SimpleNamespace(data_dir=self.directory, owner_id=self.owner_id)
         ledger = self.directory / "practice/ledger.sqlite3"
         quotes = PracticeQuotes()
         live = LiveWorker(quotes)
@@ -416,13 +417,24 @@ class Runner:
                 if ledger.is_file():
                     with sync.store(ref, writing=False) as db:
                         cfg = _state(db)
+                    if self.owner_id and not cfg.get("enabled"):
+                        # Recheck under the registry lock. A concurrent enable either
+                        # keeps this worker alive or starts a new one after removal.
+                        with _lock:
+                            with sync.store(ref, writing=False) as db:
+                                if not enabled(db):
+                                    if _runners.get(self.directory) is self:
+                                        _runners.pop(self.directory, None)
+                                    break
                     if is_live(cfg):
                         wait = live.cycle(ref,self.config)
                     else:
                         if live.feed:
                             live.close()
                         if _due(cfg,eligible_day()):
-                            run_once(DataManager(self.config, self.directory), quotes)
+                            current = DataManager(self.config, self.directory)
+                            current.owner_id = self.owner_id
+                            run_once(current, quotes)
             except Exception:
                 LOG.exception("模拟自动交易服务等待重试")
             self.stop.wait(wait)

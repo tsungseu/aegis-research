@@ -27,6 +27,8 @@ async function main(){
   console.log('checked',name)
  }
  try{
+  await page.addInitScript(({url,account})=>localStorage.setItem('aegis-wechat-v1',JSON.stringify({url,...account})),
+    {url:base,account:JSON.parse(process.env.AEGIS_TEST_ACCOUNT)})
   await page.goto(base+'/?page=paper')
   await has('领取 $1,000');await check('claim')
   assert.equal(calls.filter(v=>v==='paperClaim').length,0)

@@ -8,7 +8,7 @@ function stats(account){
   const parts=[
     ['账户总资产',money(ac.equity),'','账户市值与可用现金之和'],
     ['持仓市值',money(ac.total),'','已取得行情的持仓'],
-    ['可用现金',money(ac.cash),'','本次会话的现金余额','edit-book'],
+    ['可用现金',money(ac.cash),'','已保存的人民币现金余额','edit-book'],
     ['持仓浮盈',hasCost?(ac.profit>0?'+':'')+money(ac.profit):'—',hasCost?side(ac.profit):'','仅计入已填写成本的持仓'],
     ['持仓占比',ac.equity?pct(ac.total/ac.equity):'—','','持仓市值 / 账户总资产']
   ];

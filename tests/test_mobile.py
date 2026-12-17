@@ -184,7 +184,10 @@ class GatewayTest(unittest.TestCase):
         cls.feed = OpenDFeed(connector=no_opend)
         cls.service = MobileService(cls.work.make, feed=cls.feed)
         cls.token = "offline-only-not-a-real-key-" + cls.temp.name[-5:]
-        app = create_app(cls.service, token=cls.token)
+        from tests.identity_support import authenticated_gateway
+        cls.access, account = authenticated_gateway(cls.temp.name, cls.service)
+        cls.bearer = account["token"]
+        app = create_app(token=cls.token, access=cls.access)
         sock = socket.socket()
         sock.bind(("127.0.0.1", 0))
         cls.port = sock.getsockname()[1]
@@ -207,7 +210,8 @@ class GatewayTest(unittest.TestCase):
         cls.temp.cleanup()
 
     def api(self, payload, **extras):
-        headers = {"Content-Type":"application/json", "X-Aegis-Client":"mini-v1", "X-Aegis-Key":self.token, **extras}
+        headers = {"Content-Type":"application/json", "X-Aegis-Client":"mini-v1", "X-Aegis-Key":self.token,
+                   "Authorization":"Bearer "+self.bearer, **extras}
         conn = HTTPConnection("127.0.0.1", self.port, timeout=5)
         try:
             conn.request("POST", "/api", payload, headers)
@@ -227,13 +231,17 @@ class GatewayTest(unittest.TestCase):
         self.assertEqual(self.api(payload, **{"Content-Type":"text/plain"})[0], 415)
         self.assertNotIn(self.token, str(self.api(payload)[1]))
         with self.assertRaises(ValueError):
-            create_app(self.service, token="tiny")
+            create_app(token="tiny", access=self.access)
         with self.assertRaises(ValueError):
-            create_app(self.service, public="invalid.example")
+            create_app(token=self.token, public="invalid.example", access=self.access)
+        self.assertEqual(self.api(payload, Authorization="")[0], 401)
+        self.assertEqual(self.api(payload, Authorization="Bearer " + "a"*43)[0], 401)
+        self.assertEqual(self.api('{"action":"authInfo"}', Authorization="")[0], 200)
+        self.assertEqual(self.api('{"action":"paperClaim","uid":"legacy"}')[0], 400)
 
     def test_ws_no_data_reselect_release(self):
         with connect("ws://"+self.addr+"/stream", open_timeout=4, proxy=None) as ws:
-            ws.send(json.dumps(dict(op="watch", key=self.token, symbol="QQQ", interval=5)))
+            ws.send(json.dumps(dict(op="watch", key=self.token, session=self.bearer, symbol="QQQ", interval=5)))
             r = json.loads(ws.recv(timeout=4))
             self.assertTrue(r["full"])
             self.assertEqual((r["symbol"], r["interval"]), ("QQQ", 5))
@@ -252,13 +260,64 @@ class GatewayTest(unittest.TestCase):
             time.sleep(.02)
         self.assertEqual(self.feed.clients, {})
 
+    def test_forwarded_host_requires_tls_and_loopback_proxy(self):
+        from mobile_gateway import authorized
+        from types import SimpleNamespace
+        host = "mini.example.com"
+        headers = {"host":host, "origin":"https://servicewechat.com"}
+        scope = SimpleNamespace(headers=headers, client=SimpleNamespace(host="127.0.0.1"))
+        self.assertFalse(authorized(scope, "", host, ""))
+        headers["x-forwarded-proto"] = "https"
+        self.assertTrue(authorized(scope, "", host, ""))
+        headers["origin"] = "https://untrusted.example.com"
+        self.assertFalse(authorized(scope, "", host, ""))
+        headers["origin"] = "https://servicewechat.com"
+        scope.client.host = "192.168.1.17"
+        self.assertFalse(authorized(scope, "", host, ""))
+
+    def test_wechat_api_and_visitor_boundaries(self):
+        def invoke(action, args, **extra):
+            return self.api(json.dumps({"action":action,"args":args}), **extra)
+        code = "xhr-first_123456"
+        status, body = invoke("authWechat", {"code":code}, Authorization="")
+        self.assertEqual(status, 200)
+        token = body["result"]["token"]
+        header = {"Authorization":"Bearer " + token}
+        self.assertEqual(invoke("authMe", {}, **header)[1]["result"]["user"], body["result"]["user"])
+        self.assertEqual(invoke("authWechat", {"code":code}, Authorization="")[0],400)
+        self.assertEqual(invoke("authWechat", {"openid":"arbitrary"}, Authorization="")[0],400)
+        self.assertEqual(invoke("authMe", {"uid":"legacy"}, **header)[0],400)
+        self.assertEqual(invoke("authConfirm", {"scene":"a"*32,"approve":None}, **header)[0],400)
+        self.assertEqual(invoke("authLogout", {"everywhere":False}, **header)[0],200)
+        self.assertEqual(invoke("authMe", {}, **header)[0],401)
+        for path in ("/research-100usd.html","/data/identity/users.sqlite3","/config/universe.yaml"):
+            conn = HTTPConnection("127.0.0.1", self.port, timeout=5)
+            try:
+                conn.request("GET",path)
+                self.assertEqual(conn.getresponse().status,404)
+            finally:
+                conn.close()
+
     def test_ws_denied(self):
-        for body, code in [(dict(key="", symbol="QQQ"), 4403), (dict(key=self.token, symbol="UNKNOWN"),4400)]:
+        for body, code in [(dict(key="", symbol="QQQ"), 4403), (dict(key=self.token, symbol="QQQ"),4401),
+                           (dict(key=self.token, session=self.bearer, symbol="UNKNOWN"),4400)]:
             with connect("ws://"+self.addr+"/stream", open_timeout=4, proxy=None) as ws:
                 ws.send(json.dumps(dict(op="watch", **body)))
                 with self.assertRaises(ConnectionClosed) as exc:
                     ws.recv(timeout=4)
                 self.assertEqual(exc.exception.rcvd.code, code)
+
+    def test_stream_revoked_after_phone_logout(self):
+        from tests.identity_support import issue
+        ticket = issue(self.access.auth)
+        with connect("ws://"+self.addr+"/stream", open_timeout=4, proxy=None) as ws:
+            ws.send(json.dumps(dict(op="watch", key=self.token, session=ticket, symbol="QQQ", interval=5)))
+            self.assertTrue(json.loads(ws.recv(timeout=4))["full"])
+            self.access.auth.logout(ticket, "mini")
+            with self.assertRaises(ConnectionClosed) as exc:
+                for _ in range(8):
+                    ws.recv(timeout=5)
+            self.assertEqual(exc.exception.rcvd.code, 4401)
 
     def test_incremental_frames(self):
         r = dict(symbol="QQQ", state="connected", interval=5, quotes={}, ticks=[], book=None, bars=[[1]])

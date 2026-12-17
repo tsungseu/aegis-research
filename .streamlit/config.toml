@@ -10,9 +10,12 @@ font = "sans serif"
 address = "localhost"
 headless = true
 runOnSave = false
+enableXsrfProtection = true
+enableCORS = true
 
 [browser]
 gatherUsageStats = false
 
 [client]
 toolbarMode = "minimal"
+showErrorDetails = "none"

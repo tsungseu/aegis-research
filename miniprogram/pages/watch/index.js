@@ -71,7 +71,11 @@ Page({
   switchGroup(e){this.setData({group:u.value(e)});this.select()},
   sort(){this.setData({order:this.data.order===0?1:this.data.order===1?-1:0});if(this.home)this.paint()},
   unit(){const mode=this.data.mode==='native'?'cny':'native';wx.setStorageSync('aegis-unit',mode);this.setData({mode});if(this.home)this.paint()},
-  open(e){u.open(u.value(e))},favorite(e){const on=u.star(u.value(e));net.notice(on?'已加入星标':'已取消星标');this.select()},
+  open(e){u.open(u.value(e))},
+  async favorite(e){
+    try{const on=await u.star(u.value(e));net.notice(on?'已加入星标':'已取消星标');if(!this._hidden)this.select()}
+    catch(error){net.notice(error)}
+  },
   settings(){u.tab('settings')},market(){u.tab('market')},
   manage(){wx.navigateTo({url:'/pages/groups/index'})},
   retry(){this.setData({error:'',busy:true});this.reload(true)}

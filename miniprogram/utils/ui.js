@@ -15,12 +15,8 @@ const nav=()=>{
   const gap=b&&b.left>0?w.windowWidth-b.left+10:104
   return {top,navHeight:b&&b.height||32,gap,navFull:top+(b&&b.height||32)+10,width:w.windowWidth}
 }
-const saved=()=>wx.getStorageSync('aegis-favorites')||[]
-function star(id){
-  const f=saved(),v=f.includes(id)?f.filter(x=>x!==id):f.concat(id)
-  wx.setStorageSync('aegis-favorites',v)
-  return v.includes(id)
-}
+const saved=()=>getApp().globalData.favorites||[]
+const star=id=>require('./net').favorite(id,!saved().includes(id))
 const open=id=>wx.navigateTo({url:'/pages/quote/index?symbol='+encodeURIComponent(id)})
 const tab=id=>wx.switchTab({url:'/pages/'+id+'/index'})
 const back=()=>getCurrentPages().length>1?wx.navigateBack():tab('watch')

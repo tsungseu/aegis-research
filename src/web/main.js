@@ -1,4 +1,5 @@
 import {connect,rpc} from './bridge.js';
+import {openLogin,closeLogin} from './auth.js';
 import {S,$,$$,icon,act,ib,esc,toast,remember,csv,routes,command,purge,displayedQuote,displayCurrency,nPrice,side,pct,shortName} from './kit.js';
 import {buildDesk,applyLayout,moveSymbol,renderWatch,markLinked,renderDock,renderRisk,dockData} from './desk.js';
 import {filtered} from './quotes.js';
@@ -40,7 +41,8 @@ function header(){
     <span class="spacer"></span>
     <button class="asof" data-act="assets" data-value="${warn&&!partial?'log':'pool'}" title="${esc(note)} · 查看数据覆盖"><i class="dot ${warn?'warn':''}"></i><span>${shown?(partial?'部分同步 ':warn?'待核对 ':'日线 ')+shown:'尚未同步'}</span></button>
     <button id="sync" class="btn" data-act="sync" aria-label="更新数据" title="增量同步行情与汇率"></button>
-    <div class="header-tools inline">${ib('fly','grid','布局设置','layout','',18)}${ib('fullscreen',document.fullscreenElement?'shrink':'expand','切换全屏','','fullscreen',17)}</div>`;
+    <div class="header-tools inline">${ib('fly','grid','布局设置','layout','',18)}${ib('fullscreen',document.fullscreenElement?'shrink':'expand','切换全屏','','fullscreen',17)}</div>
+    <button class="account-entry" data-act="fly" data-value="identity" aria-label="我的账户" title="微信账户 ${esc(S.user?.number)}">${icon('person',18)}</button>`;
   syncLabel();
 }
 function syncLabel(){
@@ -86,6 +88,7 @@ function accept(packet){
   const prevKey=S.market?.signature,prevStrategy=JSON.stringify(S.model?.options.strategy);
   if(packet.market){
     S.market=packet.market;S.log=packet.log;
+    S.favorites=new Set(packet.favorites||[]);
     S.assets=new Map(S.market.assets.map(a=>[a.symbol,a]));
     if(!S.assets.has(S.symbol)){S.symbol=S.market.assets[0].symbol;S.tv=S.assets.get(S.symbol).tv_symbol;}
     if(prevKey&&prevKey!==S.market.signature&&S.end===S.lastDate)S.end=S.market.date;
@@ -221,7 +224,11 @@ function showFly(id,anchor){
     id==='layers'?layerLabels():[...(S.page==='desk'?[['watch','行情栏'],['risk','策略栏']]:[]),['dense','紧凑行距'],['reset','恢复默认布局']];
   const on=k=>id==='filter'?S.filter===k:id==='layers'?S.layers[k]:k==='dense'?S.density==='dense':k!=='reset'&&!S.collapsed[k];
   S.flyout=id;fly.hidden=false;
-  fly.innerHTML=items.map(([k,v])=>act(id,`<span>${v}</span>${on(k)?icon('check',15):''}`,'',k,on(k)?'checked':'')).join('');
+  fly.innerHTML=id==='identity'?`<div class="login-identity"><b>微信账户 ${esc(S.user.number)}</b>
+    <span>本次登录至 ${esc(new Date(S.user.expires*1000).toLocaleString('zh-CN',{hour12:false}))}</span>
+    <span>退出后，已开启的自动交易仍会运行。</span></div>
+    ${act('logout','退出登录','退出当前网页','current')}${act('logout','退出所有设备','退出网页和小程序','all')}`:
+    items.map(([k,v])=>act(id,`<span>${v}</span>${on(k)?icon('check',15):''}`,'',k,on(k)?'checked':'')).join('');
   const b=anchor.getBoundingClientRect(),w=fly.offsetWidth,h=fly.offsetHeight;
   fly.style.left=Math.max(6,Math.min(innerWidth-w-6,b.right-w))+'px';
   fly.style.top=(b.bottom+6+h<innerHeight?b.bottom+5:Math.max(6,b.top-h-6))+'px';
@@ -233,6 +240,9 @@ async function dispatch(action,v='',target=null){
   switch(action){
     case 'close':return closeLayer();
     case 'fly':return showFly(v,target);
+    case 'logout':
+      if(v==='all'&&!window.confirm('退出此微信账户在所有设备上的登录？已开启的自动交易会继续运行。'))return;
+      return rpc('authLogout',{everywhere:v==='all'});
     case 'page':
       if(v==='portfolio'&&target?.closest('#dock'))S.portfolio=S.dock;
       return navigate(v);
@@ -260,8 +270,8 @@ async function dispatch(action,v='',target=null){
     case 'zoom':S.zoom=S.zoom===v?'':v;S.mobilePane='';applyLayout();quoteTitle();renderDock(true);break;
     case 'select':return selectSymbol(v,['search','global','assets'].includes(S.modal)||!!target?.closest('.ticker-strip'));
     case 'star':
-      if(S.favorites.has(v))S.favorites.delete(v);else S.favorites.add(v);
-      remember('stars',[...S.favorites]);renderWatch();quoteTitle();renderRisk();footer();
+      S.favorites=new Set((await rpc('favorite',{symbol:v,selected:!S.favorites.has(v)})).favorites);
+      renderWatch();quoteTitle();renderRisk();footer();
       if(S.chartKind==='grid'&&S.watch==='stars')return renderChart();
       break;
     case 'watch':{
@@ -359,16 +369,55 @@ function shortcuts(e){
   }
 }
 document.addEventListener('keydown',shortcuts);
-document.addEventListener('fullscreenchange',header);
-window.addEventListener('resize',()=>{hideFly();applyLayout();});
+document.addEventListener('fullscreenchange',()=>{if(booted)header();});
+window.addEventListener('resize',()=>{if(booted){hideFly();applyLayout();}});
 document.addEventListener('visibilitychange',clocks);
+let checking=false;
+async function syncAccount(){
+  if(!booted||document.hidden||checking)return;
+  checking=true;
+  try{
+    const snapshot=await rpc('workspaceVersion');
+    if(!booted||snapshot.guest||S.modal||S.working)return;
+    if(snapshot.revision!==S.market.configRevision||snapshot.ledgerRevision!==S.model.revision){
+      const packet=await rpc('reload');
+      if(!booted||S.modal||packet.guest)return;
+      accept(packet);await updatePage();
+    }else if(JSON.stringify([...S.favorites])!==JSON.stringify(snapshot.favorites)){
+      S.favorites=new Set(snapshot.favorites);
+      if(S.page==='desk'){renderWatch();quoteTitle();renderRisk();if(S.chartKind==='grid'&&S.watch==='stars')await renderChart();}
+      footer();
+    }
+  }catch(e){if(booted)toast(e.message,'info');}
+  finally{checking=false;}
+}
+function lockScreen(){
+  // Hide synchronously, then destroy the whole frame on reload. A background
+  // render already in progress must never find a half-removed DOM.
+  booted=false;clearTimeout(pollTimer);
+  document.body.hidden=true;
+  paperApi?.leave();
+  location.reload();
+}
+document.addEventListener('visibilitychange',syncAccount);
 async function bootstrap(packet){
+  if(packet.guest){
+    if(booted)return lockScreen();
+    return openLogin(packet,bootstrap);
+  }
   if(packet.error)throw Error(packet.error);
+  if(!packet.user||!packet.binding)throw Error('请重新登录');
+  if(booted&&S.user?.number!==packet.user.number)return lockScreen();
+  closeLogin();S.user=packet.user;
   if(!booted&&packet.startPage==='paper')S.page='paper';
   accept(packet);
   for(const [key,j] of Object.entries(S.feed.jobs))if(!j.busy)S.jobsDone.set(key,j.id);
   $('#loading').hidden=true;$('#desk').hidden=false;
-  if(!booted){setInterval(clocks,1000);booted=true;}
+  if(!booted){
+    setInterval(clocks,1000);setInterval(syncAccount,5000);
+    setTimeout(lockScreen,Math.max(1000,S.user.expires*1000-Date.now()+500));
+    booted=true;
+  }
   await updatePage();await handleJobs(S.feed);
   if(S.model.ledgerError)toast(S.model.ledgerError,'bad',12000);
   if(S.market.date&&Object.keys(S.model.premium).length)await startTask('quotes');

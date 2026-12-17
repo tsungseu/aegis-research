@@ -348,7 +348,7 @@ def plan(dm,initial,marks,df,premiums,intent,*,risk_only=False):
         checked={**info,'orders':[{k:v for k,v in items[0].items() if k!='quoteAt'}]}
         checked.pop('nav')
     choice_version=sync.selection(initial)['version'] if mode!='manual' else None
-    info['ticket']=fingerprint(dict(started=initial['opened'],intent=intent,preview=checked,control=control,
+    info['ticket']=fingerprint(dict(owner=getattr(dm,'owner_id',None),started=initial['opened'],intent=intent,preview=checked,control=control,
                                     selection=choice_version,auto=initial.get('autoEpoch',0),risk=risk_only))
     return info,a
 
@@ -407,7 +407,7 @@ class PracticeService:
                 a=sync.account(db)
                 pm=sync.premiums(db) if premiums is None else premiums
                 return dict(version=sync.version(dm,a,pm,self.quotes.source(dm)),
-                            refresh=sync.progress(db),revision=a['revision'] if a else 0,
+                            refresh=sync.progress(db),revision=a['revision'] if a else 0,favorites=sync.read(db,'favorites',[]),
                             selection=sync.selection(a),auto=auto.status(db))
         if action=='paperStrategy':
             assert_keys(args,'mode scope version')
@@ -465,8 +465,12 @@ class PracticeService:
             marks,frame,_=self.quotes.book(dm)
             created=False
             if action=='paperClaim' and not a:
+                # A partial restore must not create a second opening credit.
+                if sync.read(c,'granted') or c.execute('SELECT 1 FROM events LIMIT 1').fetchone():
+                    raise ValueError('账本已有资金记录，请联系管理员恢复账户')
                 a=fresh_account()
                 c.execute('INSERT INTO profile VALUES (1,?)',(dump(a),))
+                sync.put(c,'granted',True)
                 log(c,dict(time=a['opened'],side='gift',label='开户赠金',delta=1000.,cash=1000.,origin=origin,
                            source='仅限模拟',symbol='',day=a['opened'][:10]))
                 created=True
@@ -495,9 +499,11 @@ class PracticeService:
                 version=sync.version(dm,a,premiums,self.quotes.source(dm))
                 if dm.fingerprint()!=market_key:version='refresh'
                 return dict(account=overview(c,a,live_prices if live else marks),quotes=available,created=created,
+                            favorites=sync.read(c,'favorites',[]),
                             refresh=sync.progress(c),fee=FEE/SCALE,slip=SLIP/SCALE,
                             asof=str(frame.date.max().date()),choices=list(MODES),strategies=STRATEGIES,
-                            selection=sync.selection(a),auto=auto.status(c),version=version,workspace=sync.workspace_id(dm.data_dir))
+                            selection=sync.selection(a),auto=auto.status(c),version=version,
+                            workspace=getattr(dm,'account_number',None) or sync.workspace_id(dm.data_dir))
             if not a:raise ValueError('请先开通模拟账户，领取 1,000 虚拟美元')
             if auto.enabled(c) and isinstance(args['intent'],dict) and args['intent'].get('mode')!='manual':
                 raise ValueError('自动交易已接管调仓，请先关闭再手动运行策略')

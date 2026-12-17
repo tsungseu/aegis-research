@@ -34,8 +34,7 @@ Page({
  onPullDownRefresh(){(this.data.edit?Promise.resolve():this.load()).finally(()=>wx.stopPullDownRefresh())},
  async load(){
    try{
-     const h=await net.home(true),cash=net.app().cash||0
-     const a=cash?await net.request('preview',{rows:h.ledger,cash}):h.account
+     const h=await net.home(true),a=h.account
      if(this._hidden)return
      this.home=h
      this.setData({a:summary(a,h),busy:false,demo:false,error:'',date:h.strategyDate||'待同步',issue:h.ledgerError||''})
@@ -48,7 +47,7 @@ Page({
    const h=this.home,lookup=sym=>h.assets.find(a=>a.symbol===sym)
    if(!this.data.demo){
      this.setData({items:h.ledger.map(r=>({symbol:r.symbol,name:u.name(lookup(r.symbol)||r),shares:String(r.shares),cost:String(r.avg_cost_cny)})),
-       cash:String(net.app().cash||'')})
+       cash:String(h.account.cash||'')})
    }
    this.setData({edit:true,choosing:false,query:'',error:''});wx.pageScrollTo({scrollTop:0,duration:0})
  },

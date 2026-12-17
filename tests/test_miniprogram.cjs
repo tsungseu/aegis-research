@@ -47,17 +47,25 @@ t('Gateway URL validation accepts personal LAN or HTTPS only',()=>{
   for(const url of ['http://public.example','file:///tmp/a','https://example.test/secret','https://user@example.test',
      'http://127.0.0.1:99999','http://192.168.999.999','https://bad host','wss://example.test'])a.throws(()=>net.address(url))
 })
-t('Canonical symbol group filtering and stars stay independent',()=>{
+t('Canonical symbol group filtering and account stars stay independent',async()=>{
   const cache={}
-  global.wx={getStorageSync:k=>cache[k],setStorageSync:(k,v)=>cache[k]=v}
+  const data={favorites:[]}
+  global.getApp=()=>({globalData:data})
+  cache['aegis-wechat-v1']={url:'http://127.0.0.1:8765',token:'fixture',user:{number:'test'}}
+  global.wx={getStorageSync:k=>cache[k],setStorageSync:(k,v)=>cache[k]=v,request:o=>{
+    a.equal(o.header.Authorization,'Bearer fixture')
+    a.equal(o.data.action,'favorite')
+    o.success({statusCode:200,data:{result:{favorites:o.data.args.selected?[o.data.args.symbol]:[]}}})
+  }}
   const home={assets:[{symbol:'QQQ',market:'US'},{symbol:'3033.HK',market:'HK',watch_only:true}],
     groups:[{name:'精选',symbols:['3033.HK']}],ledger:[{symbol:'QQQ'}],defense:'511360.SH'}
   a.equal(u.filter(home,'group:精选')[0].symbol,'3033.HK')
   a.equal(u.filter(home,'rotate').length,1)
   a.equal(u.filter(home,'portfolio')[0].symbol,'QQQ')
-  u.star('3033.HK');a.equal(u.filter(home,'fav').length,1)
-  u.star('3033.HK');a.equal(u.filter(home,'fav').length,0)
-  delete global.wx
+  await u.star('3033.HK');a.equal(u.filter(home,'fav').length,1)
+  await u.star('3033.HK');a.equal(u.filter(home,'fav').length,0)
+  a.equal(cache['aegis-favorites'],undefined)
+  delete global.wx;delete global.getApp
 })
 t('A new host clears account and drafts, a failed pairing preserves the original',async()=>{
   const cache={'aegis-endpoint':'http://127.0.0.1:8765'}
@@ -67,7 +75,7 @@ t('A new host clears account and drafts, a failed pairing preserves the original
   try{
     await a.rejects(()=>net.configure('https://example.test','key'))
     a.equal(data.cash,5000);a.equal(data.edit,'QQQ');a.equal(cache['aegis-endpoint'],'http://127.0.0.1:8765')
-    global.wx.request=o=>o.success({statusCode:200,data:{result:{opend:{connected:false},jobs:{}}}})
+    global.wx.request=o=>o.success({statusCode:200,data:{result:{ready:true}}})
     await net.configure('https://example.test','key')
     a.equal(data.cash,0);a.equal(data.edit,'');a.equal(data.home,null);a.deepEqual(data.order,[])
     a.equal(data.workspace,1);a.equal(data.live,null)

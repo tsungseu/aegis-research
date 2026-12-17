@@ -4,16 +4,17 @@
   </view></view>
   <view class="panel pad row gap2">
     <image class="logo" src="/assets/mark.png"/>
-    <view class="grow"><view class="brand">Aegis Research</view><view class="small muted">个人研究工作台　·　行情与模拟调仓</view></view>
+    <view class="grow"><view class="brand">Aegis Research</view><view class="small muted">微信账户 {{number}}</view></view>
+    <view class="ghost compact" bindtap="logout" data-v="mini">退出登录</view>
   </view>
-  <view class="section option" bindtap="practice"><image class="icon" src="/assets/portfolio-on.png"/><view class="grow">模拟交易</view><view class="amber small">开户赠 $1,000</view><image class="smicon" src="/assets/forward.png"/></view>
+  <view class="section option" bindtap="practice"><image class="icon" src="/assets/portfolio-on.png"/><view class="grow">模拟交易</view><view class="amber small">美元账户</view><image class="smicon" src="/assets/forward.png"/></view>
   <view class="section">
-    <view class="option" bindtap="expand"><view class="grow">电脑网关</view><view class="row gap small"><view class="dot {{connected?'ok':'off'}}"></view>{{connected?'已连接':'未连接'}}</view><image class="smicon" src="{{expanded?'/assets/down.png':'/assets/forward.png'}}"/></view>
-    <view class="pad hair" wx:if="{{expanded}}">
+    <view class="option" bindtap="expand"><view class="grow">行情网关</view><view class="row gap small"><view class="dot {{connected?'ok':'off'}}"></view>{{connected?'已连接':'未连接'}}</view><image wx:if="{{!fixed}}" class="smicon" src="{{expanded?'/assets/down.png':'/assets/forward.png'}}"/></view>
+    <view class="pad hair" wx:if="{{expanded&&!fixed}}">
       <view class="label">网关地址</view><input class="field" placeholder="https://…" value="{{url}}" maxlength="160" data-v="url" bindinput="input"/>
       <view class="label">网关配对密钥</view><input class="field" password="{{true}}" placeholder="{{paired?'当前地址已保存密钥，留空沿用':'仅本机可留空，切勿输入券商密码'}}" placeholder-class="placeholder" value="{{key}}" data-v="key" bindinput="input" maxlength="128"/>
       <view class="row gap2"><view class="ghost" wx:if="{{paired}}" bindtap="forget">解除</view><view class="act grow" bindtap="pair">{{pairing?'连接中…':'连接并保存'}}</view></view>
-      <view class="hint pair">先在电脑运行 start-mini.cmd。开发者工具可用本机地址，手机需填写可达的电脑网关地址。配对后可编辑本机台账，只连接自己的网关。</view>
+      <view class="hint pair">手机登录请使用 HTTPS 网关。切换地址或调试配对密钥后，需要重新使用微信登录。</view>
     </view>
     <view class="warning" wx:if="{{error}}">{{error}}</view>
     <view class="option" bindtap="guide">
@@ -44,6 +45,7 @@
     <view class="chead hair">折算汇率<text class="label">本地历史</text></view>
     <view class="option" wx:for="{{fx}}" wx:key="id"><view class="grow bold">{{item.name}}</view><view class="num">{{item.rate}}</view><view class="small muted">{{item.day}}</view></view>
   </view>
-  <view class="caption center">Aegis Research  ·  个人研究工具，不提供券商下单</view>
+  <view class="section option" bindtap="logout" data-v="all"><view class="fall">退出所有设备</view><view class="small muted">含已登录的 Web 端</view></view>
+  <view class="caption center">Aegis Research  ·  仅限模拟交易</view>
   <view class="footspace"></view>
 </view>

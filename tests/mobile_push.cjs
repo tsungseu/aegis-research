@@ -1,10 +1,10 @@
 // 由 python -m tests.verify_mobile_push 启动。只访问测试进程创建的隔离网关。
 const assert=require('node:assert/strict'),fs=require('node:fs')
 const {chromium}=require('playwright')
-const {port,key}=JSON.parse(fs.readFileSync(0,'utf8'))
+const {port,key,account}=JSON.parse(fs.readFileSync(0,'utf8'))
 const url='http://127.0.0.1:'+Number(port)
 const event=async cmd=>{
-  const r=await fetch(url+'/api',{method:'POST',headers:{'content-type':'application/json','X-Aegis-Client':'mini-v1'},
+  const r=await fetch(url+'/api',{method:'POST',headers:{'content-type':'application/json','X-Aegis-Client':'mini-v1',Authorization:'Bearer '+account.token},
     body:JSON.stringify({action:'test',args:{cmd,key}})})
   assert.equal(r.status,200)
 }
@@ -20,6 +20,7 @@ async function main(){
  const has=t=>screen.getByText(t).first().waitFor({state:'visible'})
  const tap=t=>screen.getByText(t,{exact:true}).first().click()
  try{
+   await page.addInitScript(({url,account})=>localStorage.setItem('aegis-wechat-v1',JSON.stringify({url,...account})),{url,account})
    await page.goto(url+'/?page=quote&symbol=QQQ')
    await has('富途报价');await has('1 档');await has('102.00')
    await tap('分时');await has('富途分时')

@@ -60,7 +60,11 @@ Page({
    if(!this.order||!this.order.length)return
    this.jump(this.order[(this.order.indexOf(this.id)+Number(u.value(e))+this.order.length)%this.order.length])
  },
- star(){if(this.asset)this.setData({star:u.star(this.id)})},
+ async star(){
+   const id=this.id
+   try{const star=await u.star(id);if(id===this.id&&!this._hidden)this.setData({star})}
+   catch(e){net.notice(e)}
+ },
  back(){u.back()},settings(){u.tab('settings')},market(){u.tab('market')},
  cycleTap(e){this.setCycle(String(u.value(e)))},
  more(){

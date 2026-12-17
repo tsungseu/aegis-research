@@ -6,7 +6,7 @@ const formatAuto=auto=>({...auto,retry:auto.retryAt?auto.retryAt.slice(5,16).rep
  history:(auto.history||[]).map((e,i)=>({...e,key:i+'-'+e.time,stamp:e.time.slice(5,16).replace('T',' ')}))})
 const start=()=>({place:'home',title:title.home,busy:true,sending:false,error:'',a:{active:false},job:{},asof:'',
   hot:[],sections:[['positions','持仓'],['trades','成交'],['history','资金流水']],section:'positions',trades:[],
-  filters:[['all','全部'],['stock','股票'],['etf','ETF'],['held','持仓']],filter:'all',query:'',choices:[],
+  filters:[['all','全部'],['stars','星标'],['stock','股票'],['etf','ETF'],['held','持仓']],filter:'all',query:'',choices:[],
   count:0,more:false,side:'buy',amount:'',calc:{},q:{},percent:0,options:[],strategy:{},offline:false,
   auto:{enabled:false,history:[]},autoStrategy:{},interval:5,periods:[[1,'每日'],[5,'5 交易日'],[20,'20 交易日']],
   ...rt.defaults({}),probed:'',probing:false,linkOK:false,minutesList:[5,15,30],riskFields:rt.fields,
@@ -31,7 +31,7 @@ Page({
   wx.pageScrollTo({scrollTop:0,duration:0})
  },
  back(){
-  if(this.data.sending)return
+  if(this.data.sending&&this.backgroundRead!==this.epoch)return
   const p=this.data.place
   if(p==='home'){u.back();return}
   if(p==='review'){this.go(this.intent.mode==='manual'?'trade':'strategy');return}
@@ -57,6 +57,7 @@ Page({
    const autoStrategy=keep?this.data.autoStrategy:strategy
    this.autoSnapshot=JSON.stringify(d.auto)
    this.synced=d.version;this.selection=d.selection
+   this.setStars(d.favorites||[])
    this.pool=d.quotes.map(q=>({...q,feeRate:d.fee,slipRate:d.slip}))
    const a=f.wallet(d.account),chosen=this.pool.find(r=>r.symbol===this.startSymbol)
    const previous=this.data.a
@@ -130,6 +131,7 @@ Page({
    try{
     const d=await net.request('paperVersion')
     if(this._hidden||id!==this.epoch||this.data.sending||this.choiceTask)return
+    if(JSON.stringify(this.stars)!==JSON.stringify(d.favorites))this.setStars(d.favorites||[])
     if(this.data.job.active&&!d.refresh.active)net.notice(d.refresh.message)
     this.subscribe()
     const l=d.auto&&d.auto.live,prev=this.data.auto.live
@@ -171,7 +173,7 @@ Page({
   this.filterRows()
  },
  filterRows(showMore=false){
-  const {query,filter}=this.data,rows=f.matches(this.pool,query,filter)
+  const {query,filter}=this.data,rows=f.matches(this.pool,query,filter,this.stars)
   this.limit=showMore?(this.limit||18)+30:18
   const canFind=/^[A-Z][A-Z0-9]{0,7}(-[A-Z]{1,2})?$/.test(query.trim().toUpperCase())&&!this.pool.some(r=>r.symbol===query.trim().toUpperCase())
   this.setData({choices:rows.slice(0,this.limit).map(v=>({...f.asset({...v,trend:[]})})),canFind,count:rows.length,more:rows.length>this.limit})
@@ -198,8 +200,21 @@ Page({
  },
  openTrade(o,side){
   const q=f.asset(o)
-  this.go('trade',{q,side,amount:'',calc:f.calc(q,'',side),percent:0})
+  this.go('trade',{q,side,amount:'',calc:f.calc(q,'',side),percent:0,starred:this.stars.includes(o.symbol)})
   this.subscribe()
+ },
+ setStars(stars){
+  this.stars=net.app().favorites=stars
+  if(net.app().home)net.app().home.favorites=stars
+  if(this.data.place==='trade')this.setData({starred:stars.includes(this.data.q.symbol)})
+  if(this.data.place==='choose')this.filterRows()
+ },
+ async favorite(){
+  const symbol=this.data.q.symbol
+  try{
+   await net.favorite(symbol,!this.stars.includes(symbol))
+   if(!this._hidden)this.setStars(net.app().favorites)
+  }catch(e){net.notice(e)}
  },
  direction(e){this.openTrade(this.data.q,u.value(e))},
  change(amount,percent=0){this.setData({amount,percent,calc:f.calc(this.data.q,amount,this.data.side),error:''})},

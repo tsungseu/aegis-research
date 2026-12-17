@@ -1,0 +1,48 @@
+<view class="root {{red?'red':''}}">
+  <view class="top" style="padding-top:{{top}}px;padding-right:{{gap}}px">
+    <view class="bar" style="height:{{navHeight}}px">
+      <image class="a-shield" src="/assets/mark.png"/><view class="a-brand">Aegis Research</view>
+    </view>
+  </view>
+  <view class="panel a-pad" wx:if="{{phase==='login'}}">
+    <view class="a-title">{{scanning?'登录后确认电脑端访问':'微信登录'}}</view>
+    <view class="a-hint">登录后，自选、持仓、交易记录和量化策略会与 Web 端同步。每位用户可领取一次 <text class="ink bold">1,000 美元</text>模拟资金。</view>
+    <view class="act wx-entry {{busy||!enabled||preview?'disabled':''}}" role="button" bindtap="signIn">{{busy?'正在连接…':'微信一键登录'}}</view>
+    <view class="a-note">{{preview?'当前为网页预览，请在微信小程序中登录。':'仅用于识别账户，无需提供手机号或头像。'}}</view>
+    <view class="a-note rise" wx:if="{{message}}">{{message}}</view>
+    <view class="a-note warn" wx:if="{{error}}">{{error}} <text class="link" bindtap="init">重新检测</text></view>
+    <block wx:if="{{debug}}">
+      <view class="a-link link" bindtap="toggle">{{pair?'收起设置':'网关设置'}}</view>
+      <block wx:if="{{pair}}">
+        <input class="field" data-v="endpoint" placeholder="HTTPS 网关地址" value="{{endpoint}}" bindinput="input"/>
+        <input class="field" password="{{true}}" data-v="key" placeholder="调试配对密钥（选填）" value="{{key}}" bindinput="input"/>
+        <view class="ghost" bindtap="connect">测试连接并保存</view>
+      </block>
+    </block>
+  </view>
+  <view class="panel a-verify" wx:else>
+    <image class="a-large" src="/assets/mark.png"/>
+    <view class="a-title">{{phase==='confirm'?'确认登录 Web 端':phase==='done'?'已确认登录':phase==='cancel'?'已取消登录':'无法完成登录'}}</view>
+    <view class="a-note">微信账户 {{number}}</view>
+    <block wx:if="{{phase==='confirm'}}">
+      <view class="a-code num">{{display}}</view>
+      <view class="a-hint">请核对电脑屏幕上的六位数字。确认后，电脑可查看你的持仓和记录，并可操作模拟交易。</view>
+      <view class="a-note warn">仅确认本人发起的登录，{{ttl}} 秒后失效。</view>
+      <view class="act" data-v="approve" bindtap="confirm">{{busy?'处理中…':'确认登录'}}</view>
+      <view class="ghost" data-v="cancel" bindtap="confirm">取消登录</view>
+    </block>
+    <block wx:else>
+      <view class="a-hint">{{error|| (phase==='done'?'请回到电脑继续使用。':'电脑端未获得访问权限。')}}</view>
+      <view class="act" bindtap="enter">进入小程序</view>
+    </block>
+  </view>
+  <view wx:if="{{quotes.length&&phase==='login'}}" class="section">
+    <view class="chead hair">公开行情<text class="small muted">{{day}} 收盘 · 美元</text></view>
+    <view class="a-row row hair" wx:for="{{quotes}}" wx:key="symbol">
+      <view class="grow"><view class="num ink">{{item.symbol}}</view><view class="small muted clip">{{item.name}}</view></view>
+      <view class="a-spark {{item.side}}"><view wx:for="{{item.spark}}" wx:for-item="line" wx:key="index" style="{{line}}"></view></view>
+      <view class="a-last num right">{{item.price}}</view><view class="a-change num right {{item.side}}">{{item.delta}}</view>
+    </view>
+    <view class="caption">历史行情仅供研究，模拟交易不涉及真实资金。</view>
+  </view>
+</view>

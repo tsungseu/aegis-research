@@ -15,6 +15,7 @@ from src.mobile import MobileService
 from src.opend import OpenDFeed
 from tests.test_mobile import Workspace
 from tests.test_opend import OfflineContext, push_packet, sdk
+from tests.identity_support import authenticated_gateway
 
 
 class TestReceiver(MobileService):
@@ -52,7 +53,8 @@ def main():
         svc = TestReceiver(Workspace(tmp).make, secrets.token_hex(24))
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-        conf = uvicorn.Config(create_app(svc), host="127.0.0.1", port=port, proxy_headers=False,
+        access,account=authenticated_gateway(tmp,svc)
+        conf = uvicorn.Config(create_app(access=access), host="127.0.0.1", port=port, proxy_headers=False,
                               log_level="error", access_log=False)
         server = uvicorn.Server(conf)
         thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
@@ -64,7 +66,7 @@ def main():
                     raise TimeoutError("temporary server")
                 time.sleep(.05)
             cmd = ["node", str(Path(__file__).with_name("mobile_push.cjs"))]
-            subprocess.run(cmd, input=json.dumps({"port":port,"key":svc.key}), text=True, check=True, timeout=80)
+            subprocess.run(cmd, input=json.dumps({"port":port,"key":svc.key,"account":account}), text=True, check=True, timeout=80)
         finally:
             server.should_exit = True
             thread.join(5)
