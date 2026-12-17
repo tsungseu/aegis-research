@@ -1,0 +1,65 @@
+{
+  "pages": [
+    "pages/watch/index",
+    "pages/market/index",
+    "pages/portfolio/index",
+    "pages/research/index",
+    "pages/settings/index",
+    "pages/quote/index",
+    "pages/groups/index",
+    "pages/analysis/index",
+    "pages/paper/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "Aegis Research",
+    "navigationStyle": "custom",
+    "navigationBarTextStyle": "white",
+    "navigationBarBackgroundColor": "#131722",
+    "backgroundColor": "#131722",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "color": "#929AAA",
+    "selectedColor": "#FF963B",
+    "backgroundColor": "#1B1F2A",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/watch/index",
+        "text": "自选",
+        "iconPath": "assets/watch.png",
+        "selectedIconPath": "assets/watch-on.png"
+      },
+      {
+        "pagePath": "pages/market/index",
+        "text": "市场",
+        "iconPath": "assets/market.png",
+        "selectedIconPath": "assets/market-on.png"
+      },
+      {
+        "pagePath": "pages/portfolio/index",
+        "text": "组合",
+        "iconPath": "assets/portfolio.png",
+        "selectedIconPath": "assets/portfolio-on.png"
+      },
+      {
+        "pagePath": "pages/research/index",
+        "text": "研究",
+        "iconPath": "assets/research.png",
+        "selectedIconPath": "assets/research-on.png"
+      },
+      {
+        "pagePath": "pages/settings/index",
+        "text": "我的",
+        "iconPath": "assets/settings.png",
+        "selectedIconPath": "assets/settings-on.png"
+      }
+    ]
+  },
+  "sitemapLocation": "sitemap.json",
+  "networkTimeout": {
+    "request": 28000,
+    "connectSocket": 8000
+  },
+  "style": "v2"
+}

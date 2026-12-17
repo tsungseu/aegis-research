@@ -1,0 +1,318 @@
+<view class="root paper {{red?'red':''}} {{place==='trade'||place==='strategy'||place==='review'||place==='auto'?'end':''}}">
+  <view class="top" style="padding-top:{{top}}px;padding-right:{{gap}}px"><view class="bar" style="height:{{navHeight}}px">
+    <view class="tool closebtn" bindtap="back"><image class="icon" src="/assets/back.png"/></view>
+    <view class="grow h2">{{title}}</view>
+    <view class="badge">模拟</view>
+    <view class="tool" bindtap="reload" wx:if="{{place==='home'}}"><image class="smicon" src="/assets/refresh.png"/></view>
+  </view></view>
+  <view class="warning" wx:if="{{offline}}">同步中断，正在重连。{{auto.enabled?'后台可能仍在执行，请恢复连接后核对。':'暂时无法核对交易状态。'}}</view>
+  <view wx:if="{{error}}" class="warning">{{error}}　<text class="link" bindtap="reload">刷新</text>　<text class="link" bindtap="settings">检查连接</text></view>
+  <view class="caption" wx:if="{{job.active}}">正在同步美股收盘行情　{{job.done}} / {{job.total}}</view>
+  <view wx:if="{{busy}}" class="empty">正在读取模拟账户…</view>
+  <block wx:elif="{{place==='home'&&!a.active&&!error}}">
+    <view class="panel welcome">
+      <view class="between"><view class="loud ink">美元模拟账户</view><view class="pill"><view class="dot"></view>未开通</view></view>
+      <view class="label welcomeLabel">开户赠送的虚拟资金</view>
+      <view class="num amount">$1,000<text class="fraction">.00</text></view>
+      <view class="benefit row"><text>股票与 ETF</text><view></view><text>支持美股碎股</text><view></view><text>量化调仓</text></view>
+      <view class="act primary" bindtap="claim">{{sending?'正在开通…':'领取 $1,000 并开通'}}</view>
+      <view class="hint center">{{target?'开通后进入 '+target+' 模拟买卖。':''}}与 Web 端共用一个账户，赠金仅可领取一次。</view>
+    </view>
+    <view class="section"><view class="chead">模拟行情<view class="small muted">{{asof}} · 美股收盘</view></view>
+      <view class="row quoteLine hair tap" wx:for="{{hot}}" wx:key="symbol" data-v="{{item.symbol}}" bindtap="select">
+        <view class="grow"><view class="bold ink">{{item.symbol}}</view><view class="ticker clip">{{item.name}}</view></view>
+        <view class="spark {{item.tone}}"><view class="base"></view><view class="line" wx:for="{{item.spark}}" wx:for-item="seg" wx:key="index" style="{{seg}}"></view></view>
+        <view class="qPrice num right">{{item.usd}}</view><view class="qMove num right {{item.tone}}">{{item.delta}}</view>
+      </view>
+      <view class="caption">可查 {{total}} 只证券，迷你图显示最近 24 个交易日的走势。开通后可更新收盘行情。</view>
+    </view>
+    <view class="section pad"><view class="h2">模拟交易规则</view>
+      <view class="help">支持手动买卖、量化调仓和自动交易。自动交易默认关闭，仅使用模拟资金。</view>
+      <view class="hint">仅供练习，不可充值、转账或提现。同一电脑网关下的设备共用这个账户。</view>
+      <view class="hint">工作区编号 {{workspace}} · 可在 Web「账户规则」核对</view>
+    </view>
+  </block>
+  <block wx:elif="{{place==='home'&&a.active}}">
+    <view class="panel balance">
+      <view class="between"><view class="row gap"><view class="flag US">US</view><view class="bold ink">美元模拟账户</view></view><view class="link small" bindtap="refresh">{{job.active?'更新中…':'更新美股行情'}}</view></view>
+      <view class="label netLabel">总资产 (USD)</view>
+      <view class="num numlarge ink">{{a.nav}}</view>
+      <view class="row gap netGain"><text class="label">累计盈亏</text><text class="num {{a.tone}}">{{a.pnl}}</text><text class="num {{a.tone}}">{{a.pct}}</text></view>
+      <view class="row pairRow">
+        <view class="grow metric"><view class="label">可用现金</view><view class="num ink">{{a.available}}</view></view>
+        <view class="grow metric"><view class="label">持仓市值</view><view class="num ink">{{a.held}}</view></view>
+        <view class="grow metric right"><view class="label">持仓盈亏</view><view class="num">{{a.open}}</view></view>
+      </view>
+      <view class="row actions">
+        <view class="action grow buy" data-v="buy" bindtap="choose">买入</view>
+        <view class="action grow sell" data-v="sell" bindtap="choose">卖出</view>
+        <view class="action algo" bindtap="strategy"><image src="/assets/signal.png" class="smicon"/>量化策略</view>
+      </view>
+      <view class="row gap muted tiny asof"><view class="dot {{offline?'':'ok'}}"></view>{{offline?'等待同步':'Web 与微信共用'}}　·　{{auto.intraday?'富途盘中行情':'美股收盘 '+asof}}</view>
+      <view class="between sharedMode" bindtap="strategy"><text>量化策略</text><text class="ink">{{strategy.title}}　·　{{auto.enabled?'全账户自动':scope==='all'?'全账户调仓':'只用现金'}} ›</text></view>
+      <view class="between autoEntry" bindtap="automation">
+        <view class="row gap"><view class="autoLight {{auto.enabled&&!offline?'active':''}} {{auto.pending||offline?'pending':''}}"></view><text class="ink bold">自动交易</text></view>
+        <view class="row gap"><text class="{{auto.pending||offline?'premium':auto.enabled?'autoGreen':'link'}}">{{offline?'待同步':auto.enabled?(auto.intraday?'盘中 · ':'已开启 · ')+auto.phaseText:'未开启'}}</text><text class="muted">›</text></view>
+      </view>
+    </view>
+    <view class="done" wx:if="{{last}}">{{last}}　<text class="link" data-v="trades" bindtap="section">查看成交</text></view>
+    <view class="section">
+      <view class="tabs hair"><view class="tab {{section===item[0]?'sel':''}}" wx:for="{{sections}}" wx:key="0" data-v="{{item[0]}}" bindtap="section">{{item[1]}}<text class="counter" wx:if="{{index===0}}">{{a.positions.length}}</text></view></view>
+      <block wx:if="{{section==='positions'}}">
+        <view class="empty" wx:if="{{!a.positions.length}}">
+          <view class="strong">还没有模拟持仓</view>
+          <view>选择股票或 ETF，也可以先预览量化调仓。</view>
+          <view class="ghost compact" bindtap="strategy">选择策略</view>
+        </view>
+        <block wx:else>
+          <view class="row slim hair label"><view class="grow">标的 / 股数</view><view class="priceCol right">现价 / 成本</view><view class="valueCol right">市值 / 盈亏</view></view>
+          <view class="hair pRow tap" wx:for="{{a.positions}}" wx:key="symbol" data-v="{{item.symbol}}" bindtap="select">
+            <view class="row"><view class="grow"><view class="bold ink">{{item.symbol}}</view><view class="muted small">{{item.quantity}} 股</view></view>
+              <view class="priceCol num right"><view>{{item.mark}}</view><view class="muted small">{{item.avgText}}</view></view>
+              <view class="valueCol num right"><view>{{item.value}}</view><view class="{{item.tone}} small">{{item.pnlText}}　{{item.pct}}</view></view>
+            </view>
+            <view class="between ticker"><view class="grow clip">{{item.name}}</view><view>{{item.frozen?'估值冻结 · ':''}}{{item.day}}</view></view>
+          </view>
+          <view class="caption">点持仓可买卖。现价、成本按美元折算，成本含模拟买入费用。</view>
+        </block>
+      </block>
+      <block wx:else>
+        <view class="empty" wx:if="{{section==='trades'&&!trades.length}}">暂无成交</view>
+        <view class="hair pRow" wx:for="{{section==='history'?a.history:trades}}" wx:key="id">
+          <view class="between"><view class="row gap"><text class="bold {{item.tone}}">{{item.label}}</text><text class="ink">{{item.symbol}}</text></view><view class="num">{{item.effect}}</view></view>
+          <view class="between small muted"><view>{{item.stamp}}　{{item.source}}</view><view>余 {{item.cashText}}</view></view>
+          <view class="tiny muted" wx:if="{{item.origin}}">{{item.origin}}{{item.scope==='all'?' · 全账户调仓':item.scope==='cash'?' · 只用现金':''}}</view>
+          <view class="tiny muted" wx:if="{{item.automatic}}">{{item.trigger}} · {{item.why}}</view>
+          <view class="small subline" wx:if="{{item.priceText}}">{{item.quantity}} 股 × {{item.priceText}} · 模拟费 {{item.fees}} · 行情 {{item.when}}</view>
+        </view>
+        <view class="caption center link" wx:if="{{remaining}}" bindtap="older">查看更多记录</view>
+      </block>
+    </view>
+    <view class="section">
+      <view class="between slim tap" bindtap="rules"><view class="bold ink">账户明细与规则</view><view class="link small">{{showRules?'收起':'展开'}}</view></view>
+      <view class="pad info" wx:if="{{showRules}}">
+        <view class="between"><text>工作区编号</text><text class="num">{{workspace}}</text></view>
+        <view class="between"><text>开户赠金</text><text class="num">$1,000.00</text></view>
+        <view class="between"><text>已实现盈亏</text><text class="num">{{a.closed}}</text></view>
+        <view class="between"><text>累计模拟费用与滑点</text><text class="num">{{a.feesText}}</text></view>
+        <view class="between"><text>按已记录高点计算回撤</text><text class="num">{{a.draw}}</text></view>
+        <view class="hint">每个工作区共用一个模拟账户。不可充值、提现、融资或卖空。单边滑点 0.15%，费用 0.08%，美股最小 0.001 股。默认按收盘价模拟。盘中模式仅使用有效的富途实时价，不向券商发出委托。</view>
+      </view>
+    </view>
+    <view class="caption">{{job.message||'跨市场 ETF 和汇率在「我的」更新。各证券按其标注日期估值。'}}</view>
+  </block>
+  <block wx:elif="{{place==='choose'}}">
+    <view class="panel pad">
+      <view class="row gap"><input class="field grow" placeholder="搜索股票、ETF 代码或公司名称" placeholder-class="placeholder" bindinput="query" value="{{query}}" maxlength="44"/><view class="link small" wx:if="{{query}}" bindtap="reset">清空</view></view>
+      <view class="seg chooseSeg"><view class="part {{filter===item[0]?'sel':''}}" wx:for="{{filters}}" wx:key="0" bindtap="filter" data-v="{{item[0]}}">{{item[1]}}</view></view>
+    </view>
+    <view class="panel">
+      <view class="option" wx:if="{{canFind}}" bindtap="find"><view class="link grow">{{sending?'正在核验…':'联网查找美股代码 '+query}}</view><image class="smicon" src="/assets/forward.png"/></view>
+      <view class="row slim hair label"><view class="grow">证券 · {{count}}</view><view class="qPrice right">折算 USD</view><view class="qMove right">涨跌幅</view></view>
+      <view class="row quoteLine hair tap" wx:for="{{choices}}" wx:key="symbol" bindtap="select" data-v="{{item.symbol}}">
+        <view class="grow"><view class="row gap"><text class="flag {{item.market}}">{{item.market}}</text><text class="ink bold">{{item.symbol}}</text><text class="muted tiny">{{item.kindName}}</text></view>
+        <view class="ticker clip">{{item.name}}</view></view>
+        <view class="qPrice right num">{{item.usd}}<view class="ticker right {{item.live?'autoGreen':''}}">{{item.live?item.when:item.day}}</view></view>
+        <view class="qMove right num {{item.tone}}">{{item.delta}}</view>
+      </view>
+      <view class="caption center link" wx:if="{{more}}" bindtap="showMore">显示更多</view>
+      <view class="empty" wx:if="{{!choices.length}}">{{filter==='held'?'暂无可卖持仓':'没有匹配的证券，试试完整代码。'}}<view wx:if="{{filter==='held'}}" class="link" data-v="buy" bindtap="choose">选择买入标的</view></view>
+    </view>
+    <view class="caption">美股支持完整代码联网核验，其他市场使用电脑端已有日线和汇率的 ETF。模拟报价均以美元显示。</view>
+  </block>
+  <block wx:elif="{{place==='trade'}}">
+    <view class="panel pad">
+      <view class="row gap2" bindtap="choose">
+        <view class="grow">
+          <view class="row gap"><view class="flag {{q.market}}">{{q.market}}</view><view class="ink loud">{{q.symbol}}</view><view class="small muted">{{q.kindName}}</view></view>
+          <view class="muted small clip">{{q.name}}</view>
+          <view class="row gap quoted"><view class="ink num">{{q.usd}}</view><text class="num small {{q.tone}}">{{q.delta}}</text></view>
+        </view>
+        <view class="spark {{q.tone}}"><view class="base"></view><view class="line" wx:for="{{q.spark}}" wx:key="index" style="{{item}}"></view></view>
+        <view class="link small">切换</view>
+      </view>
+      <view class="hint">{{q.source}} · {{q.when}} · USD</view>
+      <view class="hint" wx:if="{{q.currency!=='USD'}}">原价 {{q.localPrice}} {{q.currency}}　1 {{q.currency}} = {{q.rate}} USD</view>
+    </view>
+    <view class="section pad">
+      <view class="row actionbar">
+        <view class="grow sidepick {{side==='buy'?'buy':''}}" bindtap="direction" data-v="buy">买入</view>
+        <view class="grow sidepick {{side==='sell'?'sell':''}}" bindtap="direction" data-v="sell">卖出</view>
+      </view>
+      <view class="between facts"><view class="label">{{side==='buy'?'可用现金':'当前持仓'}}</view><view class="ink num">{{side==='buy'?a.available:q.held+' 股'}}</view></view>
+      <view class="between facts"><view class="label">模拟成交价 · 含滑点</view><view class="ink num">{{calc.price}}</view></view>
+      <view class="between facts"><view class="ink">交易股数</view><view class="link small" bindtap="portion" data-v="100">{{side==='buy'?'最多可买 '+q.limit:'可卖 '+q.held}} 股</view></view>
+      <view class="row stepper">
+        <view bindtap="adjust" data-v="-1" class="adjust">−</view>
+        <input class="grow amountInput" maxlength="13" value="{{amount}}" type="digit" placeholder="最小 {{q.unit}} 股" placeholder-class="placeholder" bindinput="type"/>
+        <view bindtap="adjust" data-v="1" class="adjust">＋</view>
+      </view>
+      <view class="row percs"><view class="per grow {{percent===item?'selected':''}}" wx:for="{{[25,50,75,100]}}" wx:key="*this" bindtap="portion" data-v="{{item}}">{{item===100?'全部':item+'%'}}</view></view>
+      <view class="warn small" wx:if="{{calc.error||(q.note&&side==='buy')}}">{{calc.error||q.note}}</view>
+      <view class="between facts"><view class="label">预估费用</view><view class="num">{{calc.fee}}</view></view>
+      <view class="between facts"><text>{{side==='buy'?'预计扣款':'预计到账'}}</text><view class="num ink loud">{{calc.total}}</view></view>
+    </view>
+    <view class="caption">{{auto.intraday?'按有效的富途实时报价模拟，含手动持仓在内均由自动策略管理。':'最近一次收盘价为模拟参考价。'}}每边计入 0.15% 滑点和 0.08% 费用。仅使用虚拟现金，不支持融资和卖空。</view>
+    <view class="sticky-actions"><view class="act grow {{!amount||calc.error||sending?'disabled':''}}" bindtap="preview">{{sending?'正在计算…':side==='buy'?'预览模拟买入':'预览模拟卖出'}}</view></view>
+  </block>
+  <block wx:elif="{{place==='auto'}}">
+    <view class="panel pad autoSummary">
+      <view class="between">
+        <view class="row gap"><view class="autoLight {{auto.enabled&&!offline?'active':''}} {{auto.pending||offline?'pending':''}}"></view>
+          <view class="bold ink">{{offline?'待同步':auto.enabled?'已开启 · '+auto.phaseText:'自动交易已关闭'}}</view>
+        </view>
+        <view class="muted tiny">Web 与微信共用</view>
+      </view>
+      <block wx:if="{{auto.enabled}}">
+        <view class="autoTitle ink">{{auto.title}}</view>
+        <view class="hint {{auto.pending?'warn':''}}">{{auto.message}}</view>
+        <view wx:if="{{auto.intraday}}" class="autoFacts">
+          <view class="between"><text>富途 OpenD</text><text class="{{auto.live.connected?'autoGreen':'premium'}}">{{auto.live.connected?'已连接':'未连接'}}</text></view>
+          <view class="between"><text>调仓间隔</text><text class="ink">每 {{auto.minutes}} 分钟</text></view>
+          <view class="between"><text>选股信号日</text><text class="ink num">{{auto.live.signalDay||'—'}}</text></view>
+          <view class="between"><text>止盈止损</text><text class="ink">随有效报价检查</text></view>
+          <view class="riskGrid row">
+            <view class="grow"><text>止盈</text><view class="num autoGreen">+{{risk.takeBps}}%</view></view>
+            <view class="grow"><text>止损</text><view class="num lossText">−{{risk.stopBps}}%</view></view>
+            <view class="grow"><text>移动止损</text><view class="num premium">{{risk.trailBps==='0'?'关闭':'−'+risk.trailBps+'%'}}</view></view>
+          </view>
+        </view>
+        <view wx:else class="autoFacts">
+          <view class="between"><text>调仓周期</text><text class="ink">每 {{auto.interval}} 个交易日</text></view>
+          <view class="between"><text>上次成功检查</text><text class="ink num">{{auto.lastDay||'待首次执行'}}</text></view>
+          <view class="between" wx:if="{{auto.retry}}"><text>下次重试 · 北京时间</text><text class="ink num">{{auto.retry}}</text></view>
+          <view class="between"><text>上次调仓</text><text class="ink num">{{auto.rebalanceDay||'—'}}</text></view>
+          <view class="between"><text>下次调仓</text><text class="ink">{{auto.remaining?auto.remaining+' 个交易日后':'下个可用收盘'}}</text></view>
+          <view class="between"><text>止损检查</text><text class="ink">美东 16:20 后</text></view>
+          <view class="between"><text>开启来源</text><text class="ink">{{auto.operator}}</text></view>
+        </view>
+        <view class="hint">自动交易管理全账户。关闭后保留现有持仓，切换策略或周期需重新开启。</view>
+      </block>
+      <block wx:else>
+        <view class="between autoAmount"><text class="muted">模拟总资产</text><text class="num bold ink">{{a.nav}}</text></view>
+        <view class="seg executionSeg">
+          <view class="part {{execution==='close'?'sel':''}}" bindtap="executionPick" data-v="close">收盘调仓</view>
+          <view class="part {{execution==='live'?'sel':''}}" bindtap="executionPick" data-v="live">盘中实时</view>
+        </view>
+        <view wx:if="{{execution==='live'}}" class="liveProbe">
+          <view class="between"><view class="row gap"><view class="autoLight {{linkOK?'active':'pending'}}"></view><text>富途 OpenD</text></view><view class="link" bindtap="probe">{{probing?'检查中…':'检查连接'}}</view></view>
+          <view class="hint {{linkOK?'':'warn'}}">{{probed||'请在电脑上启动并登录 OpenD'}}</view>
+        </view>
+        <view wx:else class="hint">按收盘日线自动买卖和止损。启用后不再逐笔确认，两端均可关闭。</view>
+      </block>
+    </view>
+    <block wx:if="{{!auto.enabled}}">
+      <view class="section">
+        <view class="chead">选择策略</view>
+        <view class="strategyItem row hair" wx:for="{{options}}" wx:key="key" bindtap="autoPick" data-v="{{item.key}}">
+          <view class="strategyTag {{item.tone}}">{{item.label}}</view>
+          <view class="grow"><view class="ink bold">{{item.title}}</view><view class="muted small">{{item.caption}}</view></view>
+          <view class="check {{autoStrategy.key===item.key?'checked':''}}"><view class="checkMark" wx:if="{{autoStrategy.key===item.key}}"></view></view>
+        </view>
+      </view>
+      <view class="section pad liveRisk" wx:if="{{execution==='live'}}">
+        <view class="between"><view class="bold ink">调仓间隔</view><text class="tiny muted">止盈止损随报价检查</text></view>
+        <view class="seg chooseSeg"><view wx:for="{{minutesList}}" wx:key="*this" class="part {{minutes===item?'sel':''}}" bindtap="minutePick" data-v="{{item}}">{{item}} 分钟</view></view>
+        <view class="riskGrid row">
+          <view wx:for="{{riskFields}}" wx:key="0" class="grow">
+            <view>{{item[1]}}</view>
+            <view class="row riskBox"><input class="grow num" type="digit" maxlength="6" value="{{risk[item[0]]}}" data-v="{{item[0]}}" bindinput="riskInput" aria-label="{{item[1]}}百分比" /><text>%</text></view>
+          </view>
+        </view>
+        <view class="hint">止盈止损按成本计算，移动止损跟踪持仓高点，填 0 关闭。</view>
+        <view class="hint warn">管理全账户，包含手动持仓。开启后无需逐笔确认。</view>
+      </view>
+      <view class="section pad" wx:else>
+        <view class="between"><view class="bold ink">调仓周期</view><text class="tiny muted">每日收盘检查止损</text></view>
+        <view class="seg chooseSeg"><view wx:for="{{periods}}" wx:key="0" class="part {{interval===item[0]?'sel':''}}" bindtap="frequency" data-v="{{item[0]}}">{{item[1]}}</view></view>
+        <view class="hint warn">按全账户调仓，包括手动买入的持仓。手动策略的“只用现金”限制不适用于自动交易。</view>
+      </view>
+    </block>
+    <view wx:if="{{auto.intraday}}" class="section">
+      <view class="chead">盘中监控<text class="tiny muted">当地行情时间 · USD</text></view>
+      <view wx:if="{{!auto.rows.length}}" class="pad hint">等待有效报价。请保持电脑服务和富途 OpenD 在线。</view>
+      <view class="liveRow hair" wx:for="{{auto.rows}}" wx:key="symbol">
+        <view class="between"><view class="row gap"><text class="bold ink">{{item.symbol}}</text><text class="muted tiny">{{item.role}}</text></view><text class="num loud">{{item.mark}}</text></view>
+        <view class="between"><text class="tiny {{item.eligible?'autoGreen':'premium'}}">{{item.state}}</text><text class="num tiny muted">{{item.time}}</text></view>
+        <view wx:if="{{item.qty}}" class="row riskGrid">
+          <view class="grow">持仓股数<view class="num ink">{{item.quantity}}</view></view>
+          <view class="grow">止盈价<view class="num autoGreen">{{item.target}}</view></view>
+          <view class="grow">生效止损价<view class="num lossText">{{item.floor}}</view></view>
+        </view>
+        <view wx:if="{{item.stopType}}" class="hint">{{item.stopType}}</view>
+      </view>
+    </view>
+    <view class="section pad">
+      <view class="bold ink">{{autoStrategy.title}} · 执行规则</view>
+      <view class="hint description">{{autoStrategy.detail}}</view>
+      <view wx:if="{{execution==='live'}}" class="hint">日线选股，仅在连续交易时段模拟成交。入选标的回到昨收及以上才增持，止盈止损退出后当天不自动买回。请保持本地服务与 OpenD 在线。休市、停牌、无权限、行情过期或断线时无法执行止损，恢复后自动继续，成交价可能偏离触发线。</view>
+      <view wx:else class="hint">保持电脑和本地服务运行。每个美股交易日 16:20（美东）起检查收盘，先卖后买。数据不足时暂缓，服务重启后按原设置继续。</view>
+    </view>
+    <view class="section" wx:if="{{auto.history.length}}">
+      <view class="chead">运行记录<text class="muted tiny">最近 12 条 · 北京时间</text></view>
+      <view class="autoLog hair" wx:for="{{auto.history}}" wx:key="key">
+        <view class="between"><view class="bold ink">{{item.label}}</view><view class="tiny muted num">{{item.stamp}}</view></view>
+        <view class="small {{item.label==='暂缓执行'?'warn':''}}">{{item.message}}</view>
+        <view class="muted tiny">{{item.title}} · {{item.origin}}{{item.day?' · '+item.day:''}}</view>
+        <view class="muted tiny" wx:for="{{item.notes}}" wx:for-item="note" wx:key="*this">{{note}}</view>
+      </view>
+    </view>
+    <view class="sticky-actions">
+      <view wx:if="{{auto.enabled}}" class="act grow autoStop {{sending?'disabled':''}}" bindtap="autoStop">关闭自动交易</view>
+      <view wx:else class="act grow {{sending||offline?'disabled':''}}" bindtap="autoStart">开启自动交易</view>
+    </view>
+  </block>
+  <block wx:elif="{{place==='strategy'}}">
+    <view class="panel pad">
+      <view class="between"><view class="ink bold">资金范围</view><view class="num">{{scope==='cash'?a.available:a.nav}}</view></view>
+      <view class="seg chooseSeg"><view class="part {{scope==='cash'?'sel':''}}" bindtap="scope" data-v="cash">只用现金</view><view class="part {{scope==='all'?'sel':''}}" bindtap="scope" data-v="all">全账户调仓</view></view>
+      <view class="scopeNote {{scope==='all'?'warn':'muted'}}">{{scope==='all'?'按总资产重配，将列出需要卖出的持仓，含手动买入的证券。':'仅使用可用现金增持，不卖出现有持仓。'}}</view>
+    </view>
+    <view class="section">
+      <view class="chead">选择量化策略</view>
+      <view class="strategyItem row hair" wx:for="{{options}}" wx:key="key" bindtap="strategyPick" data-v="{{item.key}}">
+        <view class="strategyTag {{item.tone}}">{{item.label}}</view>
+        <view class="grow"><view class="ink bold">{{item.title}}</view><view class="muted small">{{item.caption}}</view></view>
+        <view class="check {{strategy.key===item.key?'checked':''}}"><view class="checkMark" wx:if="{{strategy.key===item.key}}"></view></view>
+      </view>
+    </view>
+    <view class="section pad">
+      <view class="bold ink">{{strategy.title}} · 执行规则</view>
+      <view class="hint description">{{strategy.detail}}</view>
+      <view class="hint">手动执行前需要确认，每笔增持至少 $1。策略和资金范围会同步到 Web。</view>
+      <view class="between autoEntry" bindtap="automation"><text class="bold ink">自动交易</text><text class="link">设置自动调仓和止损 ›</text></view>
+    </view>
+    <view class="sticky-actions"><view class="act grow {{sending?'disabled':''}}" bindtap="preview">{{sending?'策略计算中…':'生成调仓清单'}}</view></view>
+  </block>
+  <block wx:elif="{{place==='review'}}">
+    <view class="panel pad">
+      <view class="between"><view class="loud ink">{{review.source}}</view><view class="small muted">卖出 {{review.sells}}　买入 {{review.buys}}</view></view>
+      <view wx:if="{{review.targets.length||review.source!=='手动交易'}}" class="hint {{scope==='all'?'warn':''}}">{{scope==='all'?'全账户调仓 · 包含手动持仓':'只用现金 · 保留现有持仓'}}</view>
+      <view class="row beforeAfter">
+        <view class="grow"><view class="label">交易前现金</view><view class="num ink">{{review.start}}</view></view>
+        <view class="arrow">→</view>
+        <view class="grow right"><view class="label">交易后现金</view><view class="num ink">{{review.end}}</view></view>
+      </view>
+      <view class="between small muted"><text>费用 {{review.feesText}}</text><text>已计滑点 {{review.slipText}}</text></view>
+    </view>
+    <view class="section" wx:if="{{review.orders.length}}">
+      <view class="chead">模拟交易清单<view class="muted small">先卖后买 · USD</view></view>
+      <view class="pRow hair" wx:for="{{review.orders}}" wx:key="symbol">
+        <view class="between"><view class="row gap"><text class="bold {{item.tone}}">{{item.label}}</text><text class="bold ink">{{item.symbol}}</text></view><view class="num ink">{{item.cashText}}</view></view>
+        <view class="between small subline"><text>{{item.quantity}} 股 × {{item.fill}}</text><text>费用 {{item.feeText}}</text></view>
+        <view class="hint">{{item.when}} {{item.referenceText}} · {{item.why}}</view>
+      </view>
+    </view>
+    <view class="section pad" wx:if="{{review.targets.length}}">
+      <view class="bold ink">策略目标</view>
+      <view class="between facts" wx:for="{{review.targets}}" wx:key="symbol"><text class="grow">{{item.symbol}}</text><text class="num priceCol right">{{item.pct}}</text><text class="num valueCol right">{{item.value}}</text></view>
+      <view class="hint">目标权重按所选资金范围计算，实际股数以清单为准。</view>
+    </view>
+    <view class="section pad" wx:if="{{review.notes.length}}"><view class="hint" wx:for="{{review.notes}}" wx:key="*this">{{item}}</view></view>
+    <view class="caption">{{review.live?'采用富途实时价模拟，价格变化需重新预览。':'采用标注日期的收盘价模拟成交。'}}确认仅改变模拟余额和持仓，不会向券商发出委托。</view>
+    <view class="sticky-actions"><view class="ghost" bindtap="back">返回修改</view>
+      <view wx:if="{{review.orders.length}}" class="act grow {{sending?'disabled':''}}" bindtap="confirm">{{sending?'记账中…':'确认模拟成交'}}</view>
+    </view>
+  </block>
+  <view class="footspace"></view>
+</view>

@@ -1,0 +1,33 @@
+<view class="root end {{red?'red':''}}">
+  <view class="top" style="padding-top:{{top}}px;padding-right:{{gap}}px"><view class="bar" style="height:{{navHeight}}px">
+    <view class="tool closebtn" bindtap="back"><image class="icon" src="/assets/back.png"/></view><view class="h2 grow clip">{{title}}</view>
+  </view></view>
+  <view wx:if="{{error}}" class="warning">{{error}}　<text class="link" bindtap="load">重新加载</text></view>
+  <view wx:if="{{busy}}" class="caption">正在读取分组…</view>
+  <block wx:elif="{{editing}}">
+    <view class="panel pad">
+      <input class="field" maxlength="18" placeholder="分组名，最多 18 字" placeholder-class="placeholder" value="{{name}}" bindinput="name" focus="{{true}}" confirm-type="done"/>
+    </view>
+    <view class="section"><view class="chead hair">组内标的<text class="label">已选 {{selected}} / {{rows.length}}</text></view>
+      <view class="option" wx:for="{{rows}}" wx:key="symbol" bindtap="toggle" data-v="{{index}}">
+        <view class="check {{item.on?'checked':''}}"><image class="smicon" wx:if="{{item.on}}" src="/assets/check.png"/></view>
+        <view class="grow clip">{{item.name}}</view><view class="ticker"><text class="flag {{item.market}}">{{item.region}}</text>{{item.symbol}}</view>
+      </view>
+    </view>
+  </block>
+  <block wx:else>
+    <view class="caption">{{symbol?'勾选 '+symbol+' 所属分组，可多选。':'可将同一只 ETF 放进多个分组。分组不会改变轮动策略。'}}</view>
+    <view class="panel">
+      <view class="option link" data-v="-1" bindtap="edit"><image class="icon" src="/assets/plus.png"/><view class="grow">新建分组</view><text>›</text></view>
+      <view class="option group" wx:for="{{groups}}" wx:key="name" data-v="{{index}}" bindtap="choose">
+        <view wx:if="{{symbol}}" class="check {{item.active?'checked':''}}"><image wx:if="{{item.active}}" class="smicon" src="/assets/check.png"/></view>
+        <view class="grow"><view class="clip bold">{{item.name}}</view><view class="tiny muted">{{item.count}} 只</view></view>
+        <block wx:if="{{!symbol}}"><view class="tool {{index===0?'disabled':''}}" data-v="{{index}}/-1" catchtap="move">↑</view><view class="tool {{index===groups.length-1?'disabled':''}}" data-v="{{index}}/1" catchtap="move">↓</view></block>
+        <view class="tool" data-v="{{index}}" catchtap="edit"><image class="smicon" src="/assets/edit.png"/></view>
+        <view wx:if="{{!symbol}}" class="tool" data-v="{{index}}" catchtap="remove"><image class="smicon" src="/assets/close.png"/></view>
+      </view>
+    </view>
+    <view class="empty" wx:if="{{!groups.length}}"><view class="strong">还没有自定义分组</view>点「新建分组」选择想一起跟踪的 ETF</view>
+  </block>
+  <view wx:if="{{!busy}}" class="sticky-actions"><view class="ghost" bindtap="back">取消</view><view class="act grow" bindtap="save">{{editing?'完成编辑':saving?'正在同步…':'保存全部分组'}}</view></view>
+</view>

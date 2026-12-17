@@ -1,0 +1,95 @@
+<view class="root {{red?'red':''}} {{edit?'end':''}}">
+  <view class="top" style="padding-top:{{top}}px;padding-right:{{gap}}px"><view class="bar" style="height:{{navHeight}}px">
+    <block wx:if="{{edit}}"><view class="tool closebtn" bindtap="cancel"><image class="icon" src="/assets/back.png"/></view><view class="h2 grow">{{choosing?'选择持仓标的':'编辑台账'}}</view></block>
+    <block wx:else><view class="h1 grow">组合</view><view class="row small link gap" bindtap="edit"><image class="smicon" src="/assets/edit.png"/>编辑台账</view></block>
+  </view></view>
+  <view wx:if="{{error||issue}}" class="warning">{{error||issue}}　<text class="link" bindtap="settings">检查连接</text></view>
+  <view wx:if="{{!edit}}" class="practice-door between" bindtap="practice">
+    <view class="row gap2 grow"><view class="pd-unit num">$</view><view class="grow"><view class="ink bold">模拟交易</view><view class="muted tiny">股票与 ETF · 手动或量化 · 开户赠 $1,000</view></view></view>
+    <view class="amber small row">进入 <image class="smicon" src="/assets/forward.png"/></view>
+  </view>
+  <view wx:if="{{busy}}" class="caption">正在核算持仓…</view>
+  <block wx:elif="{{edit}}">
+    <block wx:if="{{choosing}}">
+      <view class="panel pad">
+        <input class="field" placeholder="筛选轮动池与防御标的" placeholder-class="placeholder" value="{{query}}" bindinput="filter"/>
+      </view>
+      <view class="panel">
+        <view class="option" wx:for="{{candidates}}" wx:key="symbol" data-v="{{item.symbol}}" bindtap="add">
+          <view class="grow"><view class="ink bold clip">{{item.name}}</view><view class="ticker">{{item.symbol}}</view></view>
+          <text class="num">{{item.p}}</text><image class="icon" src="/assets/add.png"/>
+        </view>
+        <view class="empty" wx:if="{{!candidates.length}}">没有可添加的标的。仅自选的 ETF 需要先纳入轮动池。</view>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="panel">
+        <view class="option"><view>可用现金</view><view class="muted small">CNY</view><input class="grow field right" value="{{cash}}" type="digit" placeholder="0.00" data-v="cash" bindinput="update"/></view>
+        <view class="option link" bindtap="choose"><image class="icon" src="/assets/plus.png"/><view class="grow">新增持仓</view><text>›</text></view>
+      </view>
+      <view class="section" wx:if="{{items.length}}">
+        <view class="lineup row gap hair label"><view class="grow">标的</view><text class="qty right">份额</text><text class="cost right">均价 / CNY</text><view class="delete"></view></view>
+        <view wx:for="{{items}}" wx:key="symbol" class="row lineup gap hair">
+          <view class="grow"><view class="clip small bold">{{item.name}}</view><view class="ticker">{{item.symbol}}</view></view>
+          <input type="digit" class="field qty right" placeholder="份额" value="{{item.shares}}" data-v="items[{{index}}].shares" bindinput="update"/>
+          <input type="digit" class="field cost right" placeholder="成本" value="{{item.cost}}" data-v="items[{{index}}].cost" bindinput="update"/>
+          <view class="delete center" bindtap="remove" data-v="{{item.symbol}}"><image class="smicon" src="/assets/close.png"/></view>
+        </view>
+      </view>
+      <view class="caption">均价按人民币填写。试算不会写入电脑台账。保存只同步持仓，现金只在本次小程序会话内使用。</view>
+      <view class="sticky-actions"><view class="ghost grow" data-v="preview" bindtap="submit">试算调仓</view><view class="act grow" data-v="save" bindtap="submit">{{saving?'处理中…':'保存台账'}}</view></view>
+    </block>
+  </block>
+  <block wx:elif="{{a.equity}}">
+    <view wx:if="{{demo}}" class="warning between"><text>试算草稿 · 未写入台账</text><text class="link" bindtap="cancel">退出试算</text></view>
+    <view class="panel pad overview">
+      <view class="between small muted"><text>{{demo?'试算资产':'总资产'}} (CNY)</text><text>日线估值 {{date}}</text></view>
+      <view class="num numlarge ink">{{a.equity}}</view>
+      <view class="row gap small"><text class="muted">浮动盈亏</text><text class="num {{a.side}}">{{a.profit}}</text><text class="num {{a.side}}">{{a.pct}}</text></view>
+      <view class="row amounts">
+        <view class="grow"><view class="label">证券市值</view><view class="num">{{a.amount}}</view></view>
+        <view class="grow"><view class="label">可用现金</view><view class="num">{{a.cash}}</view></view>
+        <view class="ghost compact" bindtap="edit">{{demo?'继续编辑':'台账试算'}}</view>
+      </view>
+    </view>
+    <view class="warning" wx:if="{{a.missing}}">缺少价格，估值不完整　{{a.missing}}</view>
+    <view class="section">
+      <view class="tabs hair"><view wx:for="{{tabs}}" wx:key="0" class="tab {{tab===item[0]?'sel':''}}" bindtap="tab" data-v="{{item[0]}}">{{item[1]}}</view></view>
+      <block wx:if="{{tab==='positions'}}">
+        <view class="row porthead label hair"><view class="grow">名称 / 份额</view><view class="cashcol right">现价 / 成本</view><view class="cashcol right">市值 / 仓位</view><view class="cashcol right">盈亏 / 比例</view></view>
+        <view class="row portrow hair tap" wx:for="{{a.positions}}" wx:key="symbol" data-v="{{item.symbol}}" bindtap="open">
+          <view class="grow"><view class="clip ink bold">{{item.name}}</view><view class="ticker">{{item.shares}}</view></view>
+          <view class="cashcol right"><view class="num">{{item.price}}</view><view class="muted small">{{item.cost}}</view></view>
+          <view class="cashcol right"><view class="num">{{item.value}}</view><view class="muted small">{{item.weight}}</view></view>
+          <view class="cashcol right {{item.side}}"><view class="num">{{item.pnl}}</view><view class="small">{{item.pct}}</view></view>
+        </view>
+        <view class="empty" wx:if="{{!a.positions.length}}"><image class="empty-icon" src="/assets/portfolio.png"/><view class="strong">暂无持仓</view>录入持仓或可用现金，查看调仓清单。<view><view class="act compact" bindtap="edit">录入台账</view></view></view>
+      </block>
+      <block wx:elif="{{tab==='orders'}}">
+        <view class="row pad hair totals">
+          <view class="grow" wx:for="{{[['预计卖出',a.sells],['预计买入',a.buys],['预计余款',a.balance]]}}" wx:key="0"><view class="label">{{item[0]}}</view><view class="num clip">{{item[1]}}</view></view>
+        </view>
+        <view class="row porthead hair label"><view class="grow">操作 / 标的</view><view class="cashcol right">目标</view><view class="cashcol right">建议份额</view><view class="cashcol right">金额</view></view>
+        <view class="hair portrow tap" wx:for="{{a.orders}}" wx:key="id" data-v="{{item.symbol}}" bindtap="open">
+          <view class="row">
+            <view class="grow row gap"><view class="orderflag {{item.side}}">{{item.type}}</view><view class="grow"><view class="bold clip">{{item.name}}</view><view class="ticker">{{item.symbol}}</view></view></view>
+            <view class="cashcol right num">{{item.pct}}</view><view class="cashcol right num {{item.side}}">{{item.shares}}</view><view class="cashcol right num">{{item.amount}}</view>
+          </view>
+          <view class="tiny muted note" wx:if="{{item.why}}">{{item.why}}</view>
+        </view>
+        <view class="empty" wx:if="{{!a.orders.length}}">当前无调仓项目</view>
+        <view class="caption">先卖后买 · 金额单位 CNY · 调仓阈值 {{a.threshold}}。仅计算建议份数，不会向券商发送委托。</view>
+      </block>
+      <block wx:else>
+        <view class="strip row"><view wx:for="{{a.targets}}" wx:key="symbol" class="piece" style="background:{{item.color}};width:{{item.size}}%"></view></view>
+        <view class="option" wx:for="{{a.targets}}" wx:key="symbol" bindtap="open" data-v="{{item.symbol}}">
+          <view class="dot" style="background:{{item.color}}"></view><view class="grow clip">{{item.name}}</view><view class="num">{{item.p}}</view><view class="num right target">{{item.amt}}</view>
+        </view>
+      </block>
+    </view>
+    <view class="warning" wx:if="{{a.forced}}">强制卖出　{{a.forced}}</view>
+    <view class="caption" wx:if="{{a.blocked}}">QDII 溢价超限或数据缺失，暂停买入　{{a.blocked}}</view>
+    <view class="section option" bindtap="research"><image class="icon" src="/assets/signal.png"/><view class="grow">查看轮动信号</view><image class="smicon" src="/assets/forward.png"/></view>
+    <view class="footspace"></view>
+  </block>
+</view>

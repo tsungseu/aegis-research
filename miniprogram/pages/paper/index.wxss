@@ -1,0 +1,79 @@
+.paper .badge{display:flex;align-items:center;padding:4rpx 12rpx;border-radius:6rpx;font-size:21rpx;font-weight:550;color:#ffaf66;background:#473329;white-space:nowrap}
+.paper .center{text-align:center;justify-content:center}
+.paper .sharedMode{margin-top:18rpx;padding-top:16rpx;border-top:1rpx solid #333a49;color:#9ea9bc;font-size:24rpx}
+.paper .autoEntry{margin-top:18rpx;padding:19rpx 0 1rpx;border-top:1rpx solid #333a49;font-size:25rpx}
+.paper .autoEntry:active{opacity:.78}
+.paper .autoLight{width:14rpx;height:14rpx;background:#787b86;border-radius:50%;flex-shrink:0}
+.paper .autoLight.active{background:#089981;box-shadow:0 0 0 6rpx rgba(8,153,129,.13)}
+.paper .autoLight.pending{background:#ff9800;box-shadow:none}
+.paper .autoGreen{color:#2bc4a6}
+.paper .autoTitle{font-weight:600;font-size:39rpx;margin-top:24rpx}
+.paper .autoAmount{margin-top:19rpx;font-size:26rpx}
+.paper .autoFacts{border-top:1rpx solid #333a49;margin-top:23rpx;padding-top:10rpx;font-size:26rpx;color:#9ea9bc}
+.paper .autoFacts .between{padding-top:14rpx}
+.paper .autoLog{padding:22rpx 28rpx;line-height:1.72;overflow-wrap:anywhere}
+.paper .autoLog .small{margin:5rpx 0}
+.paper .hint.warn{color:#ffb65c;margin-top:14rpx}
+.paper .autoSummary .hint{margin-top:12rpx}
+.paper .sticky-actions .act.autoStop{background:#ca3544;color:#fff}
+.paper .premium{color:#ffb46f}
+.paper .executionSeg{margin-top:24rpx;font-size:26rpx}
+.paper .executionSeg .part{padding-block:16rpx}
+.paper .executionSeg .sel{background:#2962ff;color:#fff}
+.paper .liveProbe{padding-top:21rpx;font-size:25rpx}
+.paper .liveProbe .hint{margin-top:6rpx;overflow-wrap:anywhere}
+.paper .riskGrid{gap:20rpx;margin:24rpx 0 12rpx;color:#a0acbf;font-size:23rpx}
+.paper .riskGrid .num{font-size:30rpx;line-height:1.7}
+.paper .riskBox{background:#131722;border-radius:9rpx;border:1rpx solid #3b475e;padding:5rpx 14rpx;margin:9rpx 0 3rpx}
+.paper .riskBox .num{color:#f2f5ff;min-height:59rpx;width:0}
+.paper .lossText{color:#ff6572}
+.paper .liveRow{padding:16rpx 28rpx 21rpx}
+.paper .liveRow .between{gap:10rpx;line-height:1.7}
+.paper .liveRow .riskGrid{margin:12rpx 0 0;gap:12rpx}
+.paper .liveRow .riskGrid .num{font-size:26rpx}
+.welcome{padding:34rpx 32rpx 28rpx;background:linear-gradient(122deg,#202837 0%,#1e2430 60%,#29272e 100%);border-top:1rpx solid #2c3443}
+.welcomeLabel{margin:45rpx 0 6rpx}
+.amount{font-size:86rpx;letter-spacing:-2.5rpx;line-height:1.12;color:#f5f6fa;font-weight:650}
+.amount .fraction{font-size:56rpx;letter-spacing:-1rpx}
+.benefit{margin-top:24rpx;gap:19rpx;font-size:24rpx;color:#b2bdce}.benefit view{background:#455065;width:2rpx;height:22rpx}
+.welcome .primary{margin-top:38rpx;color:#261a0f;background:#ff9d44;height:90rpx;font-size:31rpx;font-weight:650;border-radius:11rpx}
+.welcome .primary:active{background:#ed8831}
+.welcome .hint{margin-top:16rpx}
+.paper .chead{display:flex;align-items:center;justify-content:space-between}
+.help{color:#c7d0e0;line-height:1.68;margin:13rpx 0;font-size:26rpx}
+.paper .quoteLine,.paper .pRow{padding:19rpx 28rpx;gap:12rpx;line-height:1.55}
+.qPrice{width:158rpx}.qMove{width:126rpx}.paper .quoteLine .ticker{display:block;font-size:21rpx}
+.paper .quoteLine .spark{margin:0 8rpx}
+.balance{padding:23rpx 29rpx 21rpx}
+.netLabel{margin:32rpx 0 6rpx}.netGain{margin-top:7rpx}
+.paper .numlarge{font-size:61rpx}
+.pairRow{margin-top:32rpx;padding-top:20rpx;border-top:1rpx solid #313846}.metric .num{font-size:30rpx;margin-top:6rpx;overflow-wrap:anywhere}
+.paper .actions{gap:15rpx;margin:29rpx 0 20rpx}
+.action,.sidepick{display:flex;align-items:center;justify-content:center;height:78rpx;font-weight:600;color:#f7faff;letter-spacing:.2rpx;border-radius:10rpx;font-size:28rpx}
+.action:active,.sidepick:active,.per:active{opacity:.8}
+.action.algo{width:249rpx;background:#303c55;color:#bcd3ff;gap:10rpx}
+.paper .buy{background:var(--ubg);color:#fff}.paper .sell{background:var(--dbg);color:#fff}
+.paper .asof{font-size:22rpx}.paper .asof .dot{width:9rpx;height:9rpx;background:#919cb2}
+.done{font-size:24rpx;padding:16rpx 27rpx;color:#a5c4ff;background:#192745}
+.slim{padding:20rpx 28rpx}.valueCol{width:251rpx}.priceCol{width:170rpx}
+.pRow .ticker{font-size:21rpx;gap:13rpx;line-height:1.45}.pRow .small{font-size:24rpx}
+.pRow .subline{margin-top:6rpx;color:#b2bccd}.pRow .hint{font-size:22rpx;margin-top:5rpx}
+.info{padding-top:0}.info .between{padding:9rpx 0}.info .hint{margin-top:15rpx}
+.paper .chooseSeg{margin-top:22rpx}.quoted{font-size:43rpx;line-height:1.46;margin-top:10rpx}
+.actionbar{background:#151924;padding:5rpx;border-radius:12rpx}.sidepick{height:69rpx;color:#a7b0c3}
+.facts{margin-top:25rpx}
+.stepper{background:#151923;border:1rpx solid #394255;border-radius:10rpx;margin:15rpx 0}
+.adjust{display:flex;align-items:center;justify-content:center;width:94rpx;height:87rpx;font-size:39rpx;color:#b0c8fa}
+.amountInput{width:0;text-align:center;min-height:75rpx;font-size:32rpx;font-variant-numeric:tabular-nums;color:#f4f6fd}
+.percs{gap:15rpx;margin:20rpx 0}.per{text-align:center;font-size:25rpx;color:#a9b5c8;border:1rpx solid #394251;border-radius:9rpx;padding:12rpx 3rpx}
+.per.selected{background:#23345a;border-color:#5b8aff;color:#c0d7ff}
+.scopeNote{font-size:23rpx;margin-top:15rpx;line-height:1.54}
+.strategyItem{padding:22rpx 28rpx;gap:21rpx}.strategyItem .small{font-size:23rpx;line-height:1.56;margin-top:6rpx}
+.strategyItem:active{background:#242b39}
+.strategyTag{flex:none;width:73rpx;height:73rpx;display:flex;align-items:center;justify-content:center;font-size:23rpx;font-weight:600;border-radius:14rpx}
+.gold{color:#ffb366;background:#463529}.pink{color:#ff97a2;background:#412934}.blue{color:#99bbff;background:#273959}.teal{color:#62d6bc;background:#193c3a}
+.checkMark{width:18rpx;height:10rpx;border-left:4rpx solid #fff;border-bottom:4rpx solid #fff;transform:rotate(-45deg) translateY(-2rpx)}
+.description{margin:11rpx 0}
+.beforeAfter{margin:27rpx 0}.beforeAfter .num{font-size:40rpx;letter-spacing:-1rpx;line-height:1.6}.arrow{font-size:39rpx;color:#8291ac}
+.paper .sticky-actions .act{height:84rpx}
+.paper .counter{margin-left:9rpx;font-size:23rpx;color:#b8c2d4}

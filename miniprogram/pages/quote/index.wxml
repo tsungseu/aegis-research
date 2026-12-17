@@ -1,0 +1,112 @@
+<view class="root {{red?'red':''}}">
+  <view class="top" style="padding-top:{{top}}px;padding-right:{{gap}}px"><view class="bar" style="height:{{navHeight}}px">
+    <view class="tool closebtn" bindtap="back" aria-label="返回"><image class="icon" src="/assets/back.png"/></view>
+    <view class="grow" bindtap="market"><view class="h2 clip">{{title}}</view><view class="tiny muted clip">{{quote.symbol}}  {{quote.venue}}</view></view>
+    <view class="tool arrowbtn" bindtap="step" data-v="-1" aria-label="上一只"><image src="/assets/back.png" class="smicon"/></view>
+    <view class="tool arrowbtn" bindtap="step" data-v="1" aria-label="下一只"><image src="/assets/forward.png" class="smicon"/></view>
+  </view></view>
+  <view wx:if="{{busy}}" class="empty">读取行情…</view><view class="empty" wx:elif="{{error}}">{{error}}<view><view class="ghost compact" bindtap="settings">连接设置</view></view></view>
+  <block wx:else>
+    <view class="panel head">
+      <view class="row between">
+        <view class="headline {{quote.side}}">
+          <view class="row"><text class="num q-price">{{quote.last}}</text><text class="q-ccy">{{quote.unit}}</text></view>
+          <view class="row num q-move"><text>{{quote.diff}}</text><text>{{quote.percent}}</text></view>
+        </view>
+        <view class="fast">
+          <view wx:for="{{quote.values}}" wx:key="label" class="between">
+            <text class="muted">{{item.label}}</text><text class="num {{item.side}}">{{item.value}}</text>
+          </view>
+        </view>
+      </view>
+      <view class="between q-asof">
+        <view class="clip">{{quote.source}}　{{quote.time}}</view>
+        <view class="row gap" bindtap="settings"><view class="dot {{connected?'ok':'off'}}"></view><text>{{status}}</text></view>
+      </view>
+    </view>
+    <view class="panel candles">
+      <view class="tabs cycle hair">
+        <view wx:for="{{periods}}" wx:key="0" data-v="{{item[0]}}" bindtap="cycleTap" class="tab {{cycle===item[0]?'sel':''}}">{{item[1]}}</view>
+        <view class="tab {{moreActive?'sel':''}}" bindtap="more">{{more}}<text class="tiny">▾</text></view>
+      </view>
+      <view class="between legend">
+        <view class="row gap grow" wx:if="{{!reading}}"><text wx:for="{{legend}}" wx:key="text" style="color:{{item.color}}">{{item.text}}</text></view>
+        <view class="reading" wx:else>{{reading}}</view>
+        <view class="tool expand" bindtap="expand" aria-label="调整图表高度"><image class="smicon" src="/assets/expand.png"/></view>
+      </view>
+      <view class="chart-wrap {{expanded?'tall':''}}">
+        <canvas id="quotation" type="2d" class="chart" bindtouchstart="touchStart" catchtouchmove="touchMove" bindtouchend="touchEnd" bindtouchcancel="touchEnd"></canvas>
+        <view class="chart-wait center" wx:if="{{chartStatus||chartError}}"><view>{{chartStatus||chartError}}</view>
+          <view class="ghost compact" wx:if="{{chartError||chartStatus==='等待 OpenD 返回行情'}}" bindtap="retry">{{chartError?'重试':'查看历史分钟'}}</view>
+        </view>
+      </view>
+      <view class="chart-control between">
+        <view class="row source grow {{src==='history'?'warn':'muted'}}"><text class="clip">{{chartNote}}</text><text class="stamp">{{stamp}}</text></view>
+        <view wx:if="{{cycle!=='rt'}}" class="row tune">
+          <view class="clip {{stopNow?'amber':'muted'}}">{{stopNow||zoom}}</view>
+        </view>
+      </view>
+      <view class="chart-control between indicators" wx:if="{{cycle!=='rt'}}">
+        <view bindtap="toggleMA" class="indicator {{ma?'amber':'muted'}}">MA</view>
+        <view bindtap="toggleBoll" class="indicator {{boll?'amber':'muted'}}">BOLL</view>
+        <view wx:if="{{cycle==='D'}}" bindtap="toggleStop" class="indicator {{stop?'amber':'muted'}}">止损</view>
+        <view class="separator"></view>
+        <view bindtap="oscillator" data-v="VOL" class="indicator {{!osc?'amber':'muted'}}">VOL</view>
+        <view bindtap="oscillator" data-v="MACD" class="indicator {{osc?'amber':'muted'}}">MACD</view>
+        <view class="row">
+          <view class="ratio" data-v="1.3" bindtap="scale">−</view><view class="ratio" data-v="0.75" bindtap="scale">＋</view>
+        </view>
+      </view>
+    </view>
+    <view class="section lower">
+      <view class="tabs hair subtabs">
+        <view wx:for="{{tabs}}" wx:key="0" data-v="{{item[0]}}" bindtap="tab" class="tab {{tab===item[0]?'sel':''}}">{{item[1]}}</view>
+        <view class="grow"></view><view bindtap="settings" class="tiny muted">行情权限 ›</view>
+      </view>
+      <block wx:if="{{tab==='book'}}">
+        <view wx:if="{{level.ready}}" class="depth-top">
+          <view class="between small"><text class="rise">买盘 {{level.pct}}</text><text class="tiny muted">{{level.count}} 档 · 份</text><text class="fall">{{level.inverse}} 卖盘</text></view>
+          <view class="compare"><view style="width:{{level.ratio}}%"></view></view>
+        </view>
+        <view class="depth-state between" wx:else><view class="row gap"><view class="dot {{connected?'ok':'off'}}"></view>
+          <text>{{issueBook||(connected?'等待买卖盘数据':status)}}</text></view><text class="link" bindtap="settings">连接说明 ›</text></view>
+        <view class="book">
+          <view class="between row-book" wx:for="{{level.rows}}" wx:key="id">
+            <view class="row bid"><view class="shade" style="width:{{item.b.width}}%"></view><text class="tier">买{{item.id}}</text>
+            <text class="num rise grow">{{item.b.p}}</text><text class="num">{{item.b.v}}</text></view>
+            <view class="row ask"><view class="shade" style="width:{{item.a.width}}%"></view><text class="tier">卖{{item.id}}</text>
+            <text class="num fall grow">{{item.a.p}}</text><text class="num">{{item.a.v}}</text></view>
+          </view>
+        </view>
+        <view class="caption">{{level.ready?(level.time||'时间以行情源为准')+'　委托量按份显示':'仅展示富途实际返回的档位，空缺以 — 表示。'}}</view>
+      </block>
+      <block wx:elif="{{tab==='ticks'}}">
+        <view class="between tick-head"><text class="muted tiny">{{ticks.length?'最近 '+ticks.length+' 笔':'成交方向'}}</text>
+          <view class="seg"><view wx:for="{{filters}}" wx:key="0" class="part {{item[0]===dir?'sel':''}}" data-v="{{item[0]}}" bindtap="filter">{{item[1]}}</view></view>
+        </view>
+        <view class="trades muted hair"><text>当地时间</text><text>成交价</text><text>成交量</text><text>方向</text></view>
+        <view class="trades num" wx:for="{{ticks}}" wx:key="seq"><text class="muted">{{item.time}}</text><text class="{{item.side}}">{{item.price}}</text><text>{{item.volume}}</text><text class="{{item.side}}">{{item.label}}</text></view>
+        <view wx:if="{{!ticks.length}}" class="empty"><view class="h2">{{issueTape||(connected?'暂无匹配成交':status)}}</view>
+          <view>需要富途逐笔行情权限</view><view class="ghost compact" bindtap="settings">查看连接</view></view>
+        <view class="caption" wx:else>{{ticks[0].day}} · 交易所当地时间，主动买卖方向以行情源为准。</view>
+      </block>
+      <block wx:else>
+        <view class="pad">
+          <view class="between"><text class="h2">{{signal.status}}</text><text class="num link">排名 {{signal.rank}}</text></view>
+          <view class="hint signal-reason">{{signal.reason}}</view>
+          <view class="signal-grid"><view wx:for="{{signal.lines}}" wx:key="k"><view class="muted small">{{item.k}}</view><view class="num">{{item.v}}</view></view></view>
+          <view class="hint">{{days}} · 人民币日线策略，盘中报价不参与轮动。</view>
+        </view>
+      </block>
+    </view>
+    <view class="footspace"></view><view style="height:100rpx"></view>
+    <view class="sticky-actions bottom-options">
+      <view class="option-link" bindtap="star"><image class="icon" src="{{star?'/assets/watch-on.png':'/assets/watch.png'}}"/><text>{{star?'已星标':'星标'}}</text></view>
+      <view class="option-link" bindtap="groups"><image class="icon" src="/assets/folder.png"/><text>分组</text></view>
+      <view class="option-link" bindtap="analysis"><image class="icon" src="/assets/chart.png"/><text>分析</text></view>
+      <view class="option-link" bindtap="practice"><image class="icon" src="/assets/portfolio.png"/><text>模拟交易</text></view>
+      <view class="act grow" wx:if="{{!isDefense}}" bindtap="configure">{{watchOnly?'纳入轮动池':'轮动设置'}}</view>
+      <view class="ghost grow" wx:else bindtap="market">全球市场</view>
+    </view>
+  </block>
+</view>

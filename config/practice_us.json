@@ -1,0 +1,404 @@
+{
+  "groups": {
+    "芯片设计": [
+      "NVDA",
+      "AMD",
+      "AVGO",
+      "ARM",
+      "MRVL",
+      "ALAB",
+      "CRDO",
+      "QCOM"
+    ],
+    "半导体制造": [
+      "MU",
+      "SNDK",
+      "WDC",
+      "INTC",
+      "TSM",
+      "LRCX",
+      "AMAT",
+      "KLAC"
+    ],
+    "光通信与算力": [
+      "LITE",
+      "COHR",
+      "CIEN",
+      "ANET",
+      "VRT",
+      "SMCI",
+      "DELL",
+      "AAOI"
+    ],
+    "云与数据": [
+      "PLTR",
+      "CRWV",
+      "NBIS",
+      "SNOW",
+      "DDOG",
+      "NET",
+      "MDB",
+      "SOUN"
+    ],
+    "网络与软件": [
+      "CRWD",
+      "ZS",
+      "PANW",
+      "OKTA",
+      "APP",
+      "TTD",
+      "U",
+      "PATH"
+    ],
+    "量子计算": [
+      "IONQ",
+      "RGTI",
+      "QBTS",
+      "QUBT",
+      "ARQQ",
+      "LAES",
+      "BTQ",
+      "QMCO"
+    ],
+    "航天与无人机": [
+      "RKLB",
+      "ASTS",
+      "LUNR",
+      "RDW",
+      "AVAV",
+      "KTOS",
+      "ONDS",
+      "RCAT"
+    ],
+    "数字资产": [
+      "COIN",
+      "MSTR",
+      "MARA",
+      "RIOT",
+      "CLSK",
+      "HUT",
+      "IREN",
+      "WULF"
+    ],
+    "金融科技": [
+      "HOOD",
+      "SOFI",
+      "AFRM",
+      "UPST",
+      "NU",
+      "XYZ",
+      "PYPL",
+      "CRCL"
+    ],
+    "电动与自动化": [
+      "TSLA",
+      "RIVN",
+      "LCID",
+      "NIO",
+      "XPEV",
+      "SYM",
+      "SERV",
+      "MBLY"
+    ],
+    "核能与电力": [
+      "OKLO",
+      "SMR",
+      "UEC",
+      "CCJ",
+      "LEU",
+      "CEG",
+      "VST",
+      "GEV"
+    ],
+    "能源与储能": [
+      "FSLR",
+      "ENPH",
+      "FLNC",
+      "EOSE",
+      "BE",
+      "PLUG",
+      "RUN",
+      "SEDG"
+    ],
+    "矿业与材料": [
+      "MP",
+      "ALB",
+      "LAC",
+      "UUUU",
+      "FCX",
+      "SCCO",
+      "HL",
+      "AG"
+    ],
+    "生物科技": [
+      "CRSP",
+      "NTLA",
+      "BEAM",
+      "RXRX",
+      "VKTX",
+      "MRNA",
+      "SMMT",
+      "BNTX"
+    ],
+    "医疗与消费": [
+      "HIMS",
+      "TEM",
+      "NTRA",
+      "TMDX",
+      "CELH",
+      "CVNA",
+      "DUOL",
+      "RDDT"
+    ],
+    "互联网平台": [
+      "SHOP",
+      "RBLX",
+      "DASH",
+      "UBER",
+      "MELI",
+      "SE",
+      "PDD",
+      "BABA"
+    ]
+  },
+  "names": {
+    "NVDA": "英伟达",
+    "AMD": "超威半导体",
+    "AVGO": "博通",
+    "ARM": "安谋",
+    "MRVL": "Marvell Technology, Inc.",
+    "ALAB": "Astera Labs, Inc.",
+    "CRDO": "Credo Technology Group Holding ",
+    "QCOM": "高通",
+    "MU": "美光科技",
+    "SNDK": "Sandisk Corporation",
+    "WDC": "Western Digital Corporation",
+    "INTC": "英特尔",
+    "TSM": "台积电",
+    "LRCX": "Lam Research Corporation",
+    "AMAT": "Applied Materials, Inc.",
+    "KLAC": "KLA Corporation",
+    "LITE": "Lumentum Holdings Inc.",
+    "COHR": "Coherent Corp.",
+    "CIEN": "Ciena Corporation",
+    "ANET": "Arista Networks, Inc.",
+    "VRT": "Vertiv Holdings, LLC",
+    "SMCI": "Super Micro Computer, Inc.",
+    "DELL": "Dell Technologies Inc.",
+    "AAOI": "Applied Optoelectronics, Inc.",
+    "PLTR": "Palantir",
+    "CRWV": "CoreWeave, Inc.",
+    "NBIS": "Nebius Group N.V.",
+    "SNOW": "Snowflake Inc.",
+    "DDOG": "Datadog, Inc.",
+    "NET": "Cloudflare, Inc.",
+    "MDB": "MongoDB, Inc.",
+    "SOUN": "SoundHound AI, Inc.",
+    "CRWD": "CrowdStrike Holdings, Inc.",
+    "ZS": "Zscaler, Inc.",
+    "PANW": "Palo Alto Networks, Inc.",
+    "OKTA": "Okta, Inc.",
+    "APP": "Applovin Corporation",
+    "TTD": "The Trade Desk, Inc.",
+    "U": "Unity Software Inc.",
+    "PATH": "UiPath, Inc.",
+    "IONQ": "IonQ, Inc.",
+    "RGTI": "Rigetti Computing, Inc.",
+    "QBTS": "D-Wave Quantum Inc.",
+    "QUBT": "Quantum Computing Inc.",
+    "ARQQ": "Arqit Quantum Inc.",
+    "LAES": "SEALSQ Corp",
+    "BTQ": "BTQ Technologies Corp.",
+    "QMCO": "Quantum Corporation",
+    "RKLB": "Rocket Lab Corporation",
+    "ASTS": "AST SpaceMobile, Inc.",
+    "LUNR": "Intuitive Machines, Inc.",
+    "RDW": "Redwire Corporation",
+    "AVAV": "AeroVironment, Inc.",
+    "KTOS": "Kratos Defense & Security Solut",
+    "ONDS": "Ondas Inc",
+    "RCAT": "Red Cat Holdings, Inc.",
+    "COIN": "Coinbase",
+    "MSTR": "Strategy",
+    "MARA": "MARA Holdings, Inc.",
+    "RIOT": "Riot Platforms, Inc.",
+    "CLSK": "CleanSpark, Inc.",
+    "HUT": "Hut 8 Corp.",
+    "IREN": "IREN LIMITED",
+    "WULF": "TeraWulf Inc.",
+    "HOOD": "Robinhood Markets, Inc.",
+    "SOFI": "SoFi Technologies, Inc.",
+    "AFRM": "Affirm Holdings, Inc.",
+    "UPST": "Upstart Holdings, Inc.",
+    "NU": "Nu Holdings Ltd.",
+    "XYZ": "Block, Inc.",
+    "PYPL": "PayPal Holdings, Inc.",
+    "CRCL": "Circle",
+    "TSLA": "特斯拉",
+    "RIVN": "Rivian Automotive, Inc.",
+    "LCID": "Lucid Group, Inc.",
+    "NIO": "蔚来",
+    "XPEV": "小鹏汽车",
+    "SYM": "Symbotic Inc.",
+    "SERV": "Serve Robotics Inc.",
+    "MBLY": "Mobileye Global Inc.",
+    "OKLO": "Oklo Inc.",
+    "SMR": "NuScale Power Corporation",
+    "UEC": "Uranium Energy Corp.",
+    "CCJ": "Cameco Corporation",
+    "LEU": "Centrus Energy Corp.",
+    "CEG": "Constellation Energy Corporatio",
+    "VST": "Vistra Corp.",
+    "GEV": "GE Vernova Inc.",
+    "FSLR": "First Solar, Inc.",
+    "ENPH": "Enphase Energy, Inc.",
+    "FLNC": "Fluence Energy, Inc.",
+    "EOSE": "Eos Energy Enterprises, Inc.",
+    "BE": "Bloom Energy Corporation",
+    "PLUG": "Plug Power, Inc.",
+    "RUN": "Sunrun Inc.",
+    "SEDG": "SolarEdge Technologies, Inc.",
+    "MP": "MP Materials Corp.",
+    "ALB": "Albemarle Corporation",
+    "LAC": "Lithium Americas Corp.",
+    "UUUU": "Energy Fuels Inc",
+    "FCX": "Freeport-McMoRan, Inc.",
+    "SCCO": "Southern Copper Corporation",
+    "HL": "Hecla Mining Company",
+    "AG": "First Majestic Silver Corp.",
+    "CRSP": "CRISPR Therapeutics AG",
+    "NTLA": "Intellia Therapeutics, Inc.",
+    "BEAM": "Beam Therapeutics Inc.",
+    "RXRX": "Recursion Pharmaceuticals, Inc.",
+    "VKTX": "Viking Therapeutics",
+    "MRNA": "Moderna, Inc.",
+    "SMMT": "Summit Therapeutics Inc.",
+    "BNTX": "BioNTech SE",
+    "HIMS": "Hims & Hers Health, Inc.",
+    "TEM": "Tempus AI, Inc.",
+    "NTRA": "Natera, Inc.",
+    "TMDX": "TransMedics Group, Inc.",
+    "CELH": "Celsius Holdings, Inc.",
+    "CVNA": "Carvana Co.",
+    "DUOL": "Duolingo, Inc.",
+    "RDDT": "Reddit, Inc.",
+    "SHOP": "Shopify Inc.",
+    "RBLX": "Roblox",
+    "DASH": "DoorDash, Inc.",
+    "UBER": "优步",
+    "MELI": "MercadoLibre, Inc.",
+    "SE": "Sea Limited",
+    "PDD": "拼多多",
+    "BABA": "阿里巴巴",
+    "AAPL": "苹果",
+    "MSFT": "微软",
+    "GOOGL": "谷歌 A",
+    "GOOG": "谷歌 C",
+    "AMZN": "亚马逊",
+    "META": "Meta 平台",
+    "NFLX": "奈飞",
+    "JPM": "摩根大通",
+    "KO": "可口可乐",
+    "COST": "好市多",
+    "DIS": "迪士尼",
+    "WMT": "沃尔玛",
+    "LLY": "礼来",
+    "ORCL": "甲骨文",
+    "V": "维萨",
+    "BRK-B": "伯克希尔 B",
+    "BAC": "美国银行",
+    "JNJ": "强生",
+    "UNH": "联合健康",
+    "BA": "波音",
+    "MCD": "麦当劳",
+    "XOM": "埃克森美孚",
+    "PFE": "辉瑞",
+    "SBUX": "星巴克",
+    "LI": "理想汽车",
+    "BIDU": "百度",
+    "JD": "京东"
+  },
+  "etfs": {
+    "QQQ": [
+      "纳指100 ETF",
+      "US_TECH"
+    ],
+    "SPY": [
+      "标普500 ETF",
+      "US_BROAD"
+    ],
+    "VOO": [
+      "先锋标普500",
+      "US_BROAD"
+    ],
+    "VTI": [
+      "美国全市场",
+      "US_BROAD"
+    ],
+    "GLD": [
+      "黄金 ETF",
+      "GOLD"
+    ],
+    "TLT": [
+      "20年美债 ETF",
+      "US_BOND"
+    ],
+    "IWM": [
+      "罗素2000 ETF",
+      "US_SMALL"
+    ],
+    "SMH": [
+      "半导体 ETF",
+      "US_CHIP"
+    ],
+    "SOXX": [
+      "费城半导体 ETF",
+      "US_CHIP"
+    ],
+    "XLK": [
+      "科技精选 ETF",
+      "US_TECH"
+    ],
+    "XLE": [
+      "能源精选 ETF",
+      "US_OIL"
+    ],
+    "XLV": [
+      "医疗保健 ETF",
+      "US_HEALTH"
+    ],
+    "XLF": [
+      "金融精选 ETF",
+      "US_FIN"
+    ],
+    "DIA": [
+      "道琼斯 ETF",
+      "US_BROAD"
+    ],
+    "SCHD": [
+      "美国红利 ETF",
+      "US_INCOME"
+    ],
+    "SLV": [
+      "白银 ETF",
+      "SILVER"
+    ],
+    "BIL": [
+      "超短期美债 ETF",
+      "US_BILLS"
+    ],
+    "ARKK": [
+      "创新科技 ETF",
+      "US_GROWTH"
+    ],
+    "KWEB": [
+      "中国互联网 ETF",
+      "CN_TECH"
+    ],
+    "VXUS": [
+      "全球除美 ETF",
+      "GLOBAL"
+    ]
+  },
+  "snapshot": "2026-12-16"
+}

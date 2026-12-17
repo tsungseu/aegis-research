@@ -1,0 +1,49 @@
+<view class="root {{red?'red':''}}">
+  <view class="top" style="padding-top:{{top}}px;padding-right:{{gap}}px"><view class="bar" style="height:{{navHeight}}px">
+    <view class="h1 grow">我的</view><view class="tool" bindtap="refresh"><image class="icon" src="/assets/refresh.png"/></view>
+  </view></view>
+  <view class="panel pad row gap2">
+    <image class="logo" src="/assets/mark.png"/>
+    <view class="grow"><view class="brand">Aegis Research</view><view class="small muted">个人研究工作台　·　行情与模拟调仓</view></view>
+  </view>
+  <view class="section option" bindtap="practice"><image class="icon" src="/assets/portfolio-on.png"/><view class="grow">模拟交易</view><view class="amber small">开户赠 $1,000</view><image class="smicon" src="/assets/forward.png"/></view>
+  <view class="section">
+    <view class="option" bindtap="expand"><view class="grow">电脑网关</view><view class="row gap small"><view class="dot {{connected?'ok':'off'}}"></view>{{connected?'已连接':'未连接'}}</view><image class="smicon" src="{{expanded?'/assets/down.png':'/assets/forward.png'}}"/></view>
+    <view class="pad hair" wx:if="{{expanded}}">
+      <view class="label">网关地址</view><input class="field" placeholder="https://…" value="{{url}}" maxlength="160" data-v="url" bindinput="input"/>
+      <view class="label">网关配对密钥</view><input class="field" password="{{true}}" placeholder="{{paired?'当前地址已保存密钥，留空沿用':'仅本机可留空，切勿输入券商密码'}}" placeholder-class="placeholder" value="{{key}}" data-v="key" bindinput="input" maxlength="128"/>
+      <view class="row gap2"><view class="ghost" wx:if="{{paired}}" bindtap="forget">解除</view><view class="act grow" bindtap="pair">{{pairing?'连接中…':'连接并保存'}}</view></view>
+      <view class="hint pair">先在电脑运行 start-mini.cmd。开发者工具可用本机地址，手机需填写可达的电脑网关地址。配对后可编辑本机台账，只连接自己的网关。</view>
+    </view>
+    <view class="warning" wx:if="{{error}}">{{error}}</view>
+    <view class="option" bindtap="guide">
+      <view class="grow">富途行情</view><view class="small row gap"><view class="dot {{opend.connected?'ok':'off'}}"></view>{{opend.detail}}</view><image class="smicon" src="{{help?'/assets/down.png':'/assets/forward.png'}}"/>
+    </view>
+    <view class="pad desc hair" wx:if="{{help}}">
+      <view class="h2">连接富途 OpenD</view>
+      <view>1　电脑安装并登录官方 OpenD。仅在官方程序内输入富途账号与密码。</view>
+      <view>2　让 OpenD 和电脑网关保持运行。网关只通过本机端口 {{opend.port}} 读取行情。</view>
+      <view>3　回到自选或报价页自动重连。分时、分钟 K、盘口档数及逐笔取决于市场和账户 API 权限。</view>
+      <view class="link" bindtap="docs">复制 OpenD 官方说明地址</view>
+    </view>
+    <view class="caption">{{opend.connected?'行情时间与可用档数以富途返回为准。':'未收到富途行情时可回看本地日线和历史分钟行情，盘口及逐笔保持空白。'}}</view>
+  </view>
+  <view class="section">
+    <view class="option"><view class="grow">涨跌颜色</view><view class="seg"><view class="part {{!red?'sel':''}}" data-v="green" bindtap="theme">绿涨红跌</view><view class="part {{red?'sel':''}}" data-v="red" bindtap="theme">红涨绿跌</view></view></view>
+  </view>
+  <view class="section" wx:if="{{storage}}">
+    <view class="chead">本地数仓<text class="label">日线 {{today}}</text></view>
+    <view class="row counts hair"><view class="count grow" wx:for="{{stats}}" wx:key="1"><view class="num ink">{{item[0]}}</view><view class="label">{{item[1]}}</view></view></view>
+    <view class="row pad gap2"><view class="ghost grow compact" bindtap="job" data-v="premium">{{pricing?'刷新中…':'刷新 QDII 溢价'}}</view><view class="act grow compact" bindtap="job" data-v="sync">{{syncing?'同步中…':'增量同步'}}</view></view>
+    <view class="task" wx:for="{{work}}" wx:key="id"><view class="between small"><text>{{item.name}} · {{item.progress}}</text><text class="tiny muted">{{item.time}}</text></view><view class="hint" wx:if="{{item.busy}}">{{item.line}}</view><view wx:if="{{item.error}}" class="warn small">{{item.error}}</view></view>
+    <view class="warning" wx:for="{{warnings}}" wx:key="*this">{{item}}</view>
+    <view class="option" bindtap="logs"><text>更新记录</text><image class="smicon" src="{{logging?'/assets/down.png':'/assets/forward.png'}}"/></view>
+    <view class="pad desc" wx:if="{{logging}}"><view class="label">{{update}}</view><view wx:for="{{log}}" wx:key="index">{{item}}</view></view>
+  </view>
+  <view class="section" wx:if="{{storage&&fx.length}}">
+    <view class="chead hair">折算汇率<text class="label">本地历史</text></view>
+    <view class="option" wx:for="{{fx}}" wx:key="id"><view class="grow bold">{{item.name}}</view><view class="num">{{item.rate}}</view><view class="small muted">{{item.day}}</view></view>
+  </view>
+  <view class="caption center">Aegis Research  ·  个人研究工具，不提供券商下单</view>
+  <view class="footspace"></view>
+</view>

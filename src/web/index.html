@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Aegis Research</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="desk.css">
+<link rel="stylesheet" href="modules.css">
+<link rel="stylesheet" href="mobile.css">
+<link rel="stylesheet" href="markets.css">
+<link rel="stylesheet" href="paper.css">
+<style>html,body{margin:0;background:#131722;color:#d1d4dc;font-family:'Segoe UI','Microsoft YaHei UI',sans-serif}#loading{position:fixed;inset:0;display:grid;place-content:center;gap:12px;justify-items:center;color:#9ca8bf}</style>
+</head>
+<body>
+<div id="loading"><img src="mark.svg" alt="" width="42"><strong>Aegis Research</strong><span>正在读取本地行情…</span></div>
+<div id="desk" hidden>
+  <header class="appbar" id="appbar"></header>
+  <div id="workspace"><nav id="rail" aria-label="工作区"></nav><main id="surface"></main></div>
+  <footer id="status"></footer>
+</div>
+<div id="flyout" hidden></div>
+<div id="layer" hidden></div>
+<div id="alerts" role="status" aria-live="polite"></div>
+<script src="vendor/lightweight-charts-5.4.0.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>

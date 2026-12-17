@@ -1,0 +1,28 @@
+<view class="root {{red?'red':''}}">
+  <view class="top" style="padding-top:{{top}}px;padding-right:{{gap}}px"><view class="bar" style="height:{{navHeight}}px">
+    <view class="tool closebtn" bindtap="back"><image class="icon" src="/assets/back.png"/></view><view class="h2 grow clip">{{symbol}}　分析</view>
+  </view></view>
+  <view class="empty" wx:if="{{busy}}">正在计算历史表现与概率区间…</view>
+  <view class="empty" wx:elif="{{error}}">{{error}}<view><view class="ghost compact" bindtap="load">重试</view></view></view>
+  <block wx:else>
+    <view class="panel">
+      <view class="between pad hair small"><text class="grow ink bold clip">{{name}}</text><text class="num">¥ {{price}}　</text><text class="muted">{{date}}</text></view>
+      <view class="chead">历年同起点<text class="label">{{yearsAt}}</text></view>
+      <canvas id="annual" data-v="annual" class="graph" type="2d" disable-scroll="{{true}}" bindtouchstart="move" catchtouchmove="move" bindtouchend="reset"></canvas>
+      <view class="keys row">
+        <view wx:for="{{years}}" wx:key="year" class="key row {{item.enabled?'':'disabled'}}" bindtap="toggle" data-v="{{item.year}}"><view class="dot" style="background:{{item.color}}"></view><text>{{item.year}}</text><text class="num">{{item.change}}</text></view>
+      </view>
+      <view class="caption">{{years.length?'以每年首个样本为 1，横轴为年内交易日。点年份筛选，滑动查价。':'单年满 10 个样本即可比较。'}}</view>
+    </view>
+    <view class="section">
+      <view class="chead">蒙特卡洛推演<view class="seg"><view class="part {{item===horizon?'sel':''}}" wx:for="{{choices}}" wx:key="*this" data-v="{{item}}" bindtap="set">{{item}} 日</view></view></view>
+      <view class="between hint caption"><text>第 {{point}} 日　·　CNY</text><text>{{horizon}} 日后正收益模拟占比 {{prob}}</text></view>
+      <canvas id="fan" data-v="fan" class="graph" type="2d" disable-scroll="{{true}}" bindtouchstart="move" catchtouchmove="move" bindtouchend="reset"></canvas>
+      <view class="row bands hair">
+        <view class="bandcell grow" wx:for="{{bands}}" wx:key="k"><view class="{{index===2?'amber':'muted'}}">{{item.k}}</view><view class="num">{{item.value}}</view><view class="{{item.tone}}">{{item.delta}}</view></view>
+      </view>
+      <view class="caption">取最近 {{count}} 个有效收盘价拟合对数收益，模拟 1,000 条路径。蓝色深浅区域分别为 P25–P75 与 P10–P90，橙线为中位数。仅用于情景分析，不代表实际回报。</view>
+    </view>
+  </block>
+  <view class="footspace"></view>
+</view>

@@ -1,0 +1,76 @@
+<view class="root {{red?'red':''}} {{mode==='details'?'end':''}}">
+  <view class="top" style="padding-top:{{top}}px;padding-right:{{gap}}px"><view class="bar" style="height:{{navHeight}}px">
+    <block wx:if="{{mode==='search'}}"><view class="h1">市场</view><view class="grow"></view><view class="row link small" bindtap="list">交易所 {{venues.length}} <image class="smicon" src="/assets/down.png"/></view></block>
+    <block wx:else><view class="tool closebtn" bindtap="cancel"><image class="icon" src="/assets/back.png"/></view><view class="h2">{{edit?'自选设置':'核验 ETF'}}</view></block>
+  </view></view>
+  <block wx:if="{{mode==='search'}}">
+    <view class="row finder panel gap2">
+      <view class="row find grow gap"><image class="smicon" src="/assets/search.png"/>
+        <input class="grow" value="{{query}}" placeholder="搜代码 / 名称，如 VOO、1306.T" placeholder-class="placeholder" bindinput="typing" confirm-type="search" bindconfirm="search" maxlength="80"/>
+        <image wx:if="{{query}}" class="smicon" bindtap="clear" src="/assets/close.png"/>
+      </view><view class="link bold" bindtap="search">搜索</view>
+    </view>
+    <view wx:if="{{all}}" class="panel exchanges">
+      <view class="exchange {{market===item.id?'picked':''}}" wx:for="{{tags}}" wx:key="id" data-v="{{item.id}}" bindtap="select"><view class="clip">{{item.name}}</view><view class="tiny muted">{{item.suffix||'全部市场'}}</view></view>
+    </view>
+    <scroll-view wx:else class="scrollbar hair" scroll-x="{{true}}" show-scrollbar="{{false}}"><view class="tabs">
+      <view wx:for="{{tags}}" wx:key="id" data-v="{{item.id}}" bindtap="select" class="tab {{market===item.id?'sel':''}}">{{item.name}}</view>
+    </view></scroll-view>
+    <view class="caption" wx:if="{{busy}}">{{checking?'正在核验 '+checking+' 的基金类型与历史报价…':query?'正在检索全球挂牌基金…':'正在读取交易所…'}}</view>
+    <view class="warning" wx:if="{{error}}">{{error}}　<text class="link" bindtap="retry">刷新</text>　<text class="link" bindtap="settings">检查连接</text></view>
+    <view class="warning" wx:if="{{hint}}">{{hint}}</view>
+    <view class="panel" wx:if="{{!query&&leaders.length}}">
+      <view class="chead">自选涨幅榜<text class="tiny muted">原币 · 最近收盘</text></view>
+      <view class="row rank">
+        <view class="tile tap grow" wx:for="{{leaders}}" wx:key="symbol" data-v="{{item.symbol}}" bindtap="open">
+          <view class="small bold clip">{{item.name}}</view>
+          <view class="num loud {{item.side}}">{{item.p}}</view><view class="small {{item.side}}">{{item.delta}}</view>
+          <view class="spark {{item.side}}"><view class="base"></view><view class="line" wx:for="{{item.spark}}" wx:for-item="line" wx:key="index" style="{{line}}"></view></view>
+          <view class="tiny muted">{{item.day}}</view>
+        </view>
+      </view>
+    </view>
+    <view class="section">
+      <view class="chead hair">{{online?'搜索结果':query?'本地匹配':title}}　<text class="small muted">{{suffix||'代码 / 名称'}}　{{rows.length}}</text></view>
+      <view class="option" wx:if="{{exact}}" data-v="{{exact}}" bindtap="inspect">
+        <view class="grow"><view class="ink bold">{{exact}}</view><view class="tiny muted">直接按挂牌代码核验</view></view><view class="link">核验 ›</view></view>
+      <view class="option" wx:for="{{rows}}" wx:key="symbol" data-v="{{item.symbol}}" bindtap="open">
+        <view class="grow">
+          <view class="clip ink bold">{{item.name}}</view>
+          <view class="ticker"><text class="flag {{item.market}}">{{item.region}}</text>{{item.symbol}}　{{item.venue}} <text class="warn" wx:if="{{item.qdii}}">QDII</text></view>
+        </view>
+        <view wx:if="{{item.added}}" class="row gap"><text class="muted small">{{item.desc}}</text><view class="choose" data-v="{{item.symbol}}" catchtap="inspect"><image class="smicon" src="{{item.defense?'/assets/forward.png':'/assets/edit.png'}}"/></view></view>
+        <view wx:else class="row gap"><text class="muted tiny">{{item.desc}}</text><view class="choose center" data-v="{{item.symbol}}" catchtap="inspect"><image class="icon" src="/assets/add.png"/></view></view>
+      </view>
+      <view class="empty" wx:if="{{!busy&&!rows.length&&!exact}}">{{query?'暂无匹配，可输入完整代码检索':'输入交易所代码搜索更多 ETF'}}<view wx:if="{{suffix}}" class="small">后缀 {{suffix}}</view></view>
+      <view wx:if="{{query&&!online}}" class="option link" bindtap="search"><text class="clip grow">联网搜索「{{query}}」</text><text>›</text></view>
+    </view>
+    <view class="caption">按交易所代码核验后加入自选。仅点击搜索或核验时向行情源查询。自选默认只作观察。</view>
+  </block>
+  <block wx:else>
+    <view class="panel pad">
+      <view class="row gap"><text class="flag {{candidate.market}}">{{candidate.region}}</text><text class="h2">{{candidate.symbol}}</text><text class="label">{{candidate.venue}}</text></view>
+      <view class="small muted official">{{candidate.name}}</view>
+      <view class="between"><view class="row gap2 {{candidate.side}}"><text class="num numlarge">{{candidate.last}}</text><text class="small">{{candidate.currency}}</text><text class="num">{{candidate.pct}}</text></view>
+        <view class="spark {{candidate.side}}"><view class="base"></view><view class="line" wx:for="{{candidate.spark}}" wx:key="index" style="{{item}}"></view></view>
+      </view>
+      <view class="tiny muted stamp">{{candidate.source}} · {{candidate.date}} · {{candidate.days}} 个交易日</view>
+    </view>
+    <view class="section">
+      <view class="option"><text class="label">显示名称</text><input class="field grow right" value="{{form.name}}" maxlength="50" data-v="name" bindinput="change"/></view>
+      <view class="option"><view class="grow">策略用途</view><view class="seg"><view class="part {{!form.strategy?'sel':''}}" bindtap="strategy" data-v="no">仅自选</view><view class="part {{form.strategy?'sel':''}}" bindtap="strategy" data-v="yes">参与轮动</view></view></view>
+      <view class="option"><text class="label">同源组</text><input class="field grow right" value="{{form.exposure_group}}" data-v="exposure_group" maxlength="32" bindinput="change"/></view>
+      <view class="option"><text class="label">每手份数</text><input class="field grow right" type="number" value="{{form.lot_size}}" data-v="lot_size" disabled="{{lotFixed}}" bindinput="change" maxlength="6"/></view>
+      <view class="option"><text class="label">TradingView</text><input class="field grow right" value="{{form.tv_symbol}}" data-v="tv_symbol" bindinput="change" maxlength="70"/></view>
+      <view class="option" wx:if="{{candidate.market==='CN'}}" bindtap="premium"><text class="grow">QDII 溢价检查</text><text class="tiny muted">{{premiumFixed?'已启用保护':''}}</text><view class="check {{form.check_premium?'checked':''}}"><image wx:if="{{form.check_premium}}" class="smicon" src="/assets/check.png"/></view></view>
+    </view>
+    <view class="section pad" wx:if="{{groups.length}}"><view class="label">添加到分组 · 可选</view><view class="row groupbox gap"><view wx:for="{{groups}}" wx:key="*this" data-v="{{item}}" class="chip {{form.group===item?'picked':''}}" bindtap="group">{{item}}</view></view></view>
+    <view class="caption">同源组相同的 ETF 不会同时入选。港股等市场请按具体产品核对每手份数。保存会同步更新电脑端配置。</view>
+    <view class="warning" wx:if="{{error}}">{{error}}</view>
+    <view class="sticky-actions">
+      <view class="ghost" wx:if="{{edit}}" data-v="remove" bindtap="commit">移出自选</view>
+      <view class="act grow {{saving?'disabled':''}}" data-v="save" bindtap="commit">{{saving?'正在保存…':edit?'保存设置':form.strategy?'加入轮动池':'加入自选'}}</view>
+    </view>
+  </block>
+  <view class="footspace"></view>
+</view>

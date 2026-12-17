@@ -1,0 +1,14 @@
+.leaders{display:flex;align-items:center;padding:21rpx 12rpx 23rpx}
+.leader{padding:0 18rpx;flex:1;min-width:0;text-align:center;line-height:1.25}.leader+.leader{border-left:1rpx solid #333946}
+.leader-name{color:#c7ccda;font-size:24rpx}.main-price{font-size:36rpx;line-height:1.22;margin:7rpx 0 2rpx;font-weight:620}
+.feedline{height:54rpx;padding:0 27rpx;background:#151a25;color:#95a0b3;font-size:22rpx}.arrow{opacity:.6;width:22rpx;height:22rpx}
+.quotes-row,.cols{padding:0 26rpx}.cols{height:64rpx;color:#969fb2;font-size:23rpx}
+.quotes-row{height:116rpx;position:relative}.quotes-row:after{content:"";position:absolute;bottom:0;left:26rpx;right:26rpx;height:1rpx;background:#2c313e}
+.colname{flex:1;min-width:0;padding-right:12rpx}
+.coltrend{width:124rpx;text-align:center;flex:none}
+.colprice{width:165rpx;min-width:0;text-align:right;white-space:nowrap;flex:none}
+.colmove{width:162rpx;text-align:right;flex:none}
+.quotes-row .colprice{font-size:31rpx;font-weight:580}.quotes-row .ticker{font-size:22rpx}.stock{font-size:29rpx;font-weight:550;color:#ecf0f9}.star{width:21rpx;height:21rpx}
+.bubble{height:56rpx;width:142rpx;margin-left:auto;font-size:29rpx;font-weight:600;background:#394253;border-radius:7rpx;color:#f5f7fe}
+.bubble.rise{background:var(--ubg)}.bubble.fall{background:var(--dbg)}.bubble.flat{font-size:24rpx;color:#c1c9d8}
+.watch-add{height:100rpx;color:#a9b9d5;font-size:26rpx}

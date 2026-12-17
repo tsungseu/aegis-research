@@ -1,0 +1,235 @@
+"""本机微信小程序网关。正常启动只监听回环地址，手机调试须显式启用配对。"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+from http.client import HTTPConnection, HTTPException
+import ipaddress
+import json
+import logging
+import os
+from pathlib import Path
+import secrets
+import socket
+from threading import Thread
+from time import monotonic, sleep
+from urllib.parse import urlsplit
+from uuid import uuid4
+
+import uvicorn
+from starlette.applications import Starlette
+from starlette.concurrency import run_in_threadpool
+from starlette.requests import Request
+from starlette.responses import JSONResponse
+from starlette.routing import Route, WebSocketRoute, Mount
+from starlette.staticfiles import StaticFiles
+from starlette.websockets import WebSocket, WebSocketDisconnect
+
+if __name__ == "__main__":
+    # 网关仅复用数据缓存，不启动 Streamlit 页面。保留缓存异常与其他警告。
+    logging.getLogger("streamlit.runtime.caching.cache_data_api").addFilter(
+        lambda record: not record.getMessage().startswith("No runtime found, using MemoryCacheStorageManager")
+    )
+
+from src.mobile import MobileService
+from src.practice_sync import workspace_id
+
+BASE = Path(__file__).resolve().parent
+LOCAL = {"127.0.0.1", "localhost", "::1"}
+MAX_BODY = 65536
+
+
+def authorized(scope, token: str, public: str, candidate: str) -> bool:
+    """不信任来源不明的网页、本地转发头或 URL 中的密钥。"""
+    headers = scope.headers
+    try:
+        host = urlsplit("//" + headers.get("host", "")).hostname
+        origin = headers.get("origin", "")
+        parsed = urlsplit(origin)
+    except ValueError:
+        return False
+    peer = scope.client.host if scope.client else ""
+    local = host in LOCAL and peer in LOCAL
+    if not host or (public and host not in LOCAL and host != public):
+        return False
+    if origin and not (parsed.hostname == "servicewechat.com" and parsed.scheme == "https"):
+        if parsed.scheme not in ("https", "http") or parsed.netloc.lower() != headers.get("host", "").lower():
+            return False
+    if not token:
+        return local and not headers.get("x-forwarded-for")
+    return bool(isinstance(candidate, str) and candidate.isascii() and secrets.compare_digest(token, candidate))
+
+
+def _reply(body, status=200):
+    return JSONResponse(body, status_code=status, headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+
+
+def _diff(now, previous):
+    """盘口、报价、分时各自更新。仅当某一序列变化时才向手机发送该序列。"""
+    if not previous or any(now[k] != previous[k] for k in ("state", "interval", "symbol")):
+        return dict(now, full=True)
+    patch = {k: v for k, v in now.items() if v != previous.get(k)}
+    if patch:
+        patch.update(symbol=now["symbol"], interval=now["interval"], full=False)
+    return patch
+
+
+def create_app(service=None, token="", public=""):
+    if token and (len(token) < 24 or not token.isascii() or any(ch.isspace() for ch in token)):
+        raise ValueError("配对密钥至少使用 24 个不含空格的 ASCII 字符。")
+    if public and not token:
+        raise ValueError("配置网关域名需同时设置 AEGIS_KEY。")
+    service = service or MobileService()
+
+    async def api(request: Request):
+        if not (request.headers.get("x-aegis-client") == "mini-v1"
+                and authorized(request, token, public, request.headers.get("x-aegis-key", ""))):
+            return _reply({"error": "未配对或密钥过期。请检查网关地址和配对密钥。"}, 403)
+        if request.headers.get("content-type", "").split(";")[0].lower() != "application/json":
+            return _reply({"error": "请求格式无效。"}, 415)
+        try:
+            data = bytearray()
+            async for chunk in request.stream():
+                if len(data) + len(chunk) > MAX_BODY:
+                    return _reply({"error": "请求内容过大。"}, 413)
+                data.extend(chunk)
+            obj = json.loads(data)
+            if not isinstance(obj, dict):
+                raise ValueError("请输入有效参数。")
+            result = await run_in_threadpool(service.request, obj.get("action"), obj.get("args", {}))
+            return _reply({"result": result})
+        except (TypeError, KeyError, json.JSONDecodeError, UnicodeError, RecursionError, OverflowError):
+            return _reply({"error": "数据格式错误，请刷新后重试。"}, 400)
+        except ValueError as exc:
+            return _reply({"error": str(exc)[:160]}, 400)
+        except Exception:
+            logging.exception("小程序处理请求失败")
+            return _reply({"error": "暂时无法读取本机工作区，请检查网关与本地行情。"}, 500)
+
+    async def stream(ws: WebSocket):
+        client = uuid4().hex
+        await ws.accept()
+        cursor = previous = task = None
+        try:
+            obj = await asyncio.wait_for(ws.receive_json(), timeout=6)
+            if not isinstance(obj, dict) or not authorized(ws, token, public, obj.get("key", "")):
+                await ws.close(code=4403)
+                return
+            sent = monotonic()
+            while True:
+                if obj is not None:
+                    if not isinstance(obj, dict) or obj.get("op") not in ("watch", "ping"):
+                        raise ValueError("订阅请求无效。")
+                    if obj.get("op") == "watch":
+                        spec = await run_in_threadpool(service.stream_spec, obj)
+                        service.feed.watch(client, spec)
+                        cursor = previous = None
+                    elif cursor is None:
+                        raise ValueError("请先选择行情标的。")
+                    obj = None
+                packet = service.feed.snapshot(client, cursor)
+                if packet is not None:
+                    cursor, current = packet
+                    diff = _diff(current, previous)
+                    if diff:
+                        await asyncio.wait_for(ws.send_json(diff), timeout=6)
+                        sent = monotonic()
+                    previous = current
+                if monotonic() - sent >= 12:
+                    await ws.send_json({"ping": True})
+                    sent = monotonic()
+                if task is None:
+                    task = asyncio.create_task(ws.receive_json())
+                done, _ = await asyncio.wait({task}, timeout=.3)
+                if done:
+                    obj, task = task.result(), None
+        except (WebSocketDisconnect, ConnectionError, asyncio.TimeoutError):
+            pass
+        except (KeyError, TypeError, ValueError, RecursionError):
+            await ws.close(code=4400)
+        finally:
+            if task:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+            service.feed.release(client)
+
+    async def health(request):
+        info = {"app": "Aegis Research", "ok": True, "paired": bool(token)}
+        if not public and not token and request.client and request.client.host in LOCAL:
+            info["workspace"] = workspace_id(BASE / "data")
+        return _reply(info)
+
+    app = Starlette(routes=[Route("/health", health), Route("/api", api, methods=["POST"]),
+                            WebSocketRoute("/stream", stream),
+                            Mount("/assets", app=StaticFiles(directory=BASE / "miniprogram/assets")),
+                            Mount("/", app=StaticFiles(directory=BASE / "mobile_preview", html=True))])
+    app.state.service = service
+    return app
+
+
+def is_running(port):
+    connection = HTTPConnection("127.0.0.1", port, timeout=.6)
+    try:
+        connection.request("GET", "/health")
+        response = connection.getresponse()
+        body = json.loads(response.read(512))
+        return response.status == 200 and body.get("app") == "Aegis Research" and body.get("ok")
+    except (HTTPException, OSError, ValueError, AttributeError):
+        return False
+    finally:
+        connection.close()
+
+
+def open_preview(port):
+    import webbrowser
+    for _ in range(55):
+        if is_running(port):
+            webbrowser.open(f"http://127.0.0.1:{port}/")
+            return
+        sleep(.15)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Aegis Research 微信小程序行情网关")
+    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--open", action="store_true", help="电脑上打开同源的小程序预览")
+    parser.add_argument("--lan", action="store_true", help="仅用于可信的同一局域网，启用必填的临时密钥")
+    args = parser.parse_args()
+    if not 1 <= args.port <= 65535:
+        parser.error("请指定有效端口")
+    if args.open and not args.lan and is_running(args.port):
+        open_preview(args.port)
+        return
+    host = "127.0.0.1"
+    key = os.getenv("AEGIS_KEY", "")
+    public = os.getenv("AEGIS_PUBLIC_HOST", "").lower().strip()
+    if args.lan:
+        if public:
+            raise SystemExit("局域网调试和正式域名配置请分别启动。")
+        available = [i for i in socket.gethostbyname_ex(socket.gethostname())[2]
+                     if ipaddress.ip_address(i).is_private and not ipaddress.ip_address(i).is_loopback
+                     and not ipaddress.ip_address(i).is_link_local]
+        host = os.getenv("AEGIS_LAN_IP") or next(iter(available), "")
+        if not host or host not in available:
+            raise SystemExit("未找到本机局域网 IPv4 地址，请确认连接或设置 AEGIS_LAN_IP。")
+        if not key:
+            key = secrets.token_urlsafe(24)
+            print("本次临时配对密钥（请勿分享）", key, flush=True)
+        print("局域网调试仅适用于可信网络。传输未加密，请勿在公共网络中使用。")
+    print(f"Aegis Research · http://{host}:{args.port}   Ctrl+C 退出", flush=True)
+    logging.getLogger("streamlit").setLevel(logging.ERROR)
+    server = create_app(token=key, public=public)
+    from src.practice_auto import ensure_runner
+    runner = ensure_runner(server.state.service.maker())
+    if args.open and not args.lan:
+        Thread(target=open_preview, args=(args.port,), daemon=True).start()
+    try:
+        uvicorn.run(server, host=host, port=args.port, proxy_headers=False, access_log=False,
+                    ws_max_size=8192, ws_ping_interval=15, ws_ping_timeout=15)
+    finally:
+        runner.stop.set()
+        server.state.service.feed.close()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,15 @@
+/* 主窗口由本地组件占满，屏内分区分别滚动，保持 Streamlit 异常可见。 */
+html,body,.stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"] {background:#131722;color-scheme:dark}
+header[data-testid="stHeader"],[data-testid="stSidebar"],[data-testid="stDecoration"],#MainMenu,footer {display:none!important}
+.stApp [data-testid="stMainBlockContainer"] {width:100%;max-width:none;margin:0;padding:0!important}
+.stApp [data-testid="stMain"] {overflow:hidden!important}
+.stApp [data-testid="stVerticalBlock"] {gap:0!important}
+.stApp .st-key-workstation {padding:0!important;margin:0!important;border:0!important;border-radius:0!important}
+.stApp [data-testid="stElementContainer"]:has(iframe),.stApp [data-testid="stCustomComponentV1"] {
+  line-height:0;width:100%;height:100vh!important;height:100dvh!important;overflow:hidden
+}
+.stApp iframe {display:block;border:none;border-radius:0!important;background:#131722;width:100%!important;
+  height:100vh!important;height:100dvh!important;color-scheme:dark}
+.stApp [data-testid="stElementContainer"]:has(iframe) {opacity:1!important;transition:none!important}
+.stApp [data-testid="stAlert"] {margin:12px}
+

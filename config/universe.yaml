@@ -1,0 +1,114 @@
+strategy:
+  top_n: 2
+  momentum_window: 25
+  ma_window: 20
+  atr_window: 14
+  chandelier_k: 2.5
+  vol_window: 20
+  max_single_weight: 0.5
+  swap_buffer_ratio: 0.1
+  qdii_max_buy_premium: 0.02
+  qdii_force_sell_premium: 0.055
+  dd_reduce_threshold: 0.08
+  dd_clear_threshold: 0.12
+  dd_cooldown_days: 20
+  fee_rate: 0.0008
+defensive_asset:
+  symbol: 511360.SH
+  name: 短融ETF
+  market: CN
+  currency: CNY
+  tv_symbol: SSE:511360
+tradingview_watchlist:
+- label: 纳指100 ETF (QQQ)
+  tv_symbol: NASDAQ:QQQ
+- label: 纳斯达克100指数 (NDX)
+  tv_symbol: NASDAQ:NDX
+- label: 标普500 ETF (SPY)
+  tv_symbol: AMEX:SPY
+- label: 标普500指数 (SPX)
+  tv_symbol: SP:SPX
+- label: 黄金 ETF (GLD)
+  tv_symbol: AMEX:GLD
+- label: 20年美债 ETF (TLT)
+  tv_symbol: NASDAQ:TLT
+- label: 恒生科技 ETF (3033.HK)
+  tv_symbol: HKEX:3033
+universe:
+- symbol: QQQ
+  name: 纳指100 ETF (美)
+  market: US
+  currency: USD
+  exposure_group: US_TECH
+  check_premium: false
+  tv_symbol: NASDAQ:QQQ
+- symbol: SPY
+  name: 标普500 ETF (美)
+  market: US
+  currency: USD
+  exposure_group: US_BROAD
+  check_premium: false
+  tv_symbol: AMEX:SPY
+- symbol: GLD
+  name: 黄金 ETF (美)
+  market: US
+  currency: USD
+  exposure_group: GOLD
+  check_premium: false
+  tv_symbol: AMEX:GLD
+- symbol: TLT
+  name: 20年美债 ETF
+  market: US
+  currency: USD
+  exposure_group: US_BOND
+  check_premium: false
+  tv_symbol: NASDAQ:TLT
+- symbol: 3033.HK
+  name: 恒生科技 ETF (港)
+  market: HK
+  currency: HKD
+  exposure_group: HK_TECH
+  check_premium: false
+  tv_symbol: HKEX:3033
+- symbol: 510300.SH
+  name: 沪深300 ETF
+  market: CN
+  currency: CNY
+  exposure_group: CN_LARGE
+  check_premium: false
+  tv_symbol: SSE:510300
+- symbol: 510500.SH
+  name: 中证500 ETF
+  market: CN
+  currency: CNY
+  exposure_group: CN_MID
+  check_premium: false
+  tv_symbol: SSE:510500
+- symbol: 518880.SH
+  name: 黄金 ETF (A)
+  market: CN
+  currency: CNY
+  exposure_group: GOLD
+  check_premium: false
+  tv_symbol: SSE:518880
+- symbol: 513100.SH
+  name: 纳指 QDII
+  market: CN
+  currency: CNY
+  exposure_group: US_TECH
+  check_premium: true
+  tv_symbol: SSE:513100
+- symbol: 513500.SH
+  name: 标普500 QDII
+  market: CN
+  currency: CNY
+  exposure_group: US_BROAD
+  check_premium: true
+  tv_symbol: SSE:513500
+- symbol: 513180.SH
+  name: 恒生科技 QDII
+  market: CN
+  currency: CNY
+  exposure_group: HK_TECH
+  check_premium: true
+  tv_symbol: SSE:513180

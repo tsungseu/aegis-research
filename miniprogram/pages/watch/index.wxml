@@ -1,0 +1,45 @@
+<view class="root {{red?'red':''}}">
+  <view class="top" style="padding-top:{{top}}px;padding-right:{{gap}}px"><view class="bar" style="height:{{navHeight}}px">
+    <view class="h1">自选</view><view class="grow"></view>
+    <view class="tool" bindtap="manage" aria-label="编辑自选"><image class="icon" src="/assets/edit.png"/></view>
+    <view class="tool" bindtap="market" aria-label="搜索全球 ETF"><image class="icon" src="/assets/search.png"/></view>
+  </view></view>
+  <view wx:if="{{busy}}" class="empty">正在读取自选…</view>
+  <view wx:elif="{{error}}" class="empty"><view class="strong">电脑网关暂不可用</view><view>{{error}}</view>
+    <view class="row center gap2"><view class="ghost compact" bindtap="retry">重试</view><view class="act compact" bindtap="settings">连接设置</view></view></view>
+  <block wx:else>
+    <scroll-view class="scrollbar hair" scroll-x="{{true}}" show-scrollbar="{{false}}" enhanced="{{true}}">
+      <view class="tabs"><view wx:for="{{groups}}" wx:key="id" class="tab {{group===item.id?'sel':''}}" bindtap="switchGroup" data-v="{{item.id}}">{{item.label}}</view></view>
+    </scroll-view>
+    <view wx:if="{{emptyStore}}" class="warning between" bindtap="settings"><text>本地暂无日线和汇率</text><text class="link">到「我的」增量同步 ›</text></view>
+    <view class="panel leaders" wx:if="{{header.length}}">
+      <view class="leader tap" wx:for="{{header}}" wx:key="symbol" data-v="{{item.symbol}}" bindtap="open">
+        <view class="clip leader-name">{{item.title}}</view>
+        <view class="num main-price {{item.side}}">{{item.price}}</view>
+        <view class="num small {{item.side}}">{{item.percent}}</view>
+      </view>
+    </view>
+    <view class="between feedline tap" bindtap="settings">
+      <view class="row gap"><view class="dot {{connected?'ok':'off'}}"></view>{{live}}</view>
+      <view class="row gap">{{connected&&mode==='native'?'绿点为富途报价':'日线 '+date}}<image class="arrow" src="/assets/forward.png"/></view>
+    </view>
+    <view class="panel">
+      <view class="row cols hair"><view class="colname">名称 / 代码 <text class="num">{{count}}</text></view>
+        <view class="coltrend">36 日</view>
+        <view class="colprice" bindtap="unit">{{mode==='native'?'原币':'人民币'}} ⇄</view>
+        <view class="colmove" bindtap="sort">涨跌幅 <text class="{{order?'amber':''}}">{{order===1?'↓':order===-1?'↑':'⇅'}}</text></view></view>
+      <view class="row quotes-row tap" wx:for="{{rows}}" wx:key="symbol" data-v="{{item.symbol}}" bindtap="open" bindlongpress="favorite">
+        <view class="colname"><view class="clip stock">{{item.title}}</view>
+          <view class="ticker"><text class="flag {{item.market}}">{{item.region}}</text><text class="clip">{{item.symbol}}</text>
+          <image wx:if="{{item.star}}" class="star" src="/assets/watch-on.png"/><view class="dot ok" wx:if="{{item.live}}"></view></view></view>
+        <view class="coltrend center"><view class="spark {{item.sparkSide}}"><view class="base"></view><view wx:for="{{item.spark}}" wx:for-item="seg" wx:key="*this" class="line" style="{{seg}}"></view></view></view>
+        <view class="colprice num {{item.side}}">{{item.price}}</view>
+        <view class="colmove"><view class="bubble num {{item.side}}">{{item.percent}}</view></view>
+      </view>
+      <view class="empty" wx:if="{{!count}}">{{group==='fav'?'长按自选行即可设为星标':'此分组暂无标的'}}</view>
+      <view class="watch-add center gap tap" bindtap="market"><image class="smicon" src="/assets/add.png"/>添加全球 ETF</view>
+    </view>
+    <view class="caption center">{{mode==='cny'?'人民币按日线汇率折算':'走势为最近 36 个交易日'}}　·　长按设星标</view>
+    <view class="footspace"></view>
+  </block>
+</view>

@@ -1,0 +1,22 @@
+{
+  "description": "Aegis Research · 跨市场基金研究",
+  "miniprogramRoot": "./",
+  "compileType": "miniprogram",
+  "appid": "touristappid",
+  "projectname": "aegis-research",
+  "setting": {
+    "es6": true,
+    "minified": true,
+    "urlCheck": false,
+    "postcss": true,
+    "enhance": true,
+    "compileHotReLoad": true,
+    "checkSiteMap": true,
+    "ignoreUploadUnusedFiles": true
+  },
+  "packOptions": {
+    "ignore": [],
+    "include": []
+  },
+  "condition": {}
+}

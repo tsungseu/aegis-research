@@ -1,0 +1,54 @@
+/* Aim first for 1280–1920 desktop monitors. The chart takes priority as width decreases. */
+@media(min-width:1750px){:root{--watch-w:clamp(308px,17vw,390px);--risk-w:clamp(316px,18vw,396px);--row:38px}}
+@media(max-width:1370px){:root{--rail:60px;--gap:4px;--risk-w:263px;--watch-w:241px}.appbar{gap:11px}}
+@media(max-height:810px){:root{--head:48px;--foot:24px;--row:32px;--list-row:42px}.risk-block{padding-block:10px}.watch-foot{padding-block:7px}.risk-footer{padding-block:9px}.factor-grid{margin:8px 0;row-gap:6px}.factor-grid b{font-size:14px}.quotes .premium-row{padding-block:4px}.capital{margin-block:7px}.diagnosis{padding:6px 8px}.limit-note{margin-top:4px}.quote-head{height:46px}.watch-head{height:26px}}
+@media(max-height:810px){:root{--list-row:clamp(39px,calc((100dvh - 263px) / 12 - 1px),43px)}}
+@media(max-height:705px){:root{--plot-h:31vh;--row:30px}.quote-head{height:41px}.chart-bar{height:34px}.chart-foot{height:28px}#rail{gap:4px}#rail button{height:51px}.appbar{height:46px}}
+@media(max-width:1190px){
+  #dealing,#dealing.hide-risk{grid-template-columns:var(--watch-w) minmax(0,1fr)}
+  #dealing.hide-watch,#dealing.zoom-chart,#dealing.zoom-dock{grid-template-columns:minmax(0,1fr)}
+  #risk{display:none}#dealing.show-risk #risk{display:flex;position:absolute;inset:0 0 0 auto;width:clamp(284px,35vw,350px);z-index:20;box-shadow:-16px 0 32px #06091185}
+  .compact-trigger{display:inline-flex}.watch-title .compact-trigger{display:none}
+  .crumb .muted,.crumb .ico,.config-status{display:none}
+  .appbar .find{width:clamp(188px,23vw,244px)}
+}
+@media(max-width:900px){
+  #watch{display:none}#dealing,#dealing.hide-risk{grid-template-columns:minmax(0,1fr)}
+  #dealing.show-watch #watch{display:flex;position:absolute;inset:0 auto 0 0;width:clamp(277px,44vw,350px);z-index:20;box-shadow:16px 0 32px #06091185}
+  .only-mobile,.watch-title .compact-trigger{display:inline-flex}
+  .brand-separator,.crumb,.mode-info,#status .separator,#status .venue:nth-last-of-type(2){display:none}
+  .appbar{gap:7px;padding:0 10px}.appbar .find{width:177px}.appbar .find kbd{display:none}
+}
+@media(max-width:700px){
+  :root{--head:46px;--plot-h:33vh;--foot:0px;--rail:0px;--row:34px}
+  #status{display:none}
+  #workspace{display:flex;flex-direction:column-reverse}#surface{flex:1}
+  #rail{flex-direction:row;align-items:stretch;justify-content:space-evenly;border-right:0;border-top:1px solid var(--line);padding:2px 5px;flex:none;gap:0}
+  #rail button{height:48px;flex:1;gap:2px;font-size:10.5px}#rail button.current:before{display:none}#rail button>.ico{height:19px;width:19px}
+  #rail :is(.spacer,.line,.help-trigger){display:none}
+  .brand{font-size:17px;gap:7px}.brand img{width:24px;height:27px}
+  .appbar .find{width:32px;background:transparent;justify-content:center;padding:0;border:0}.appbar .find .ico{width:18px;height:18px}
+  .appbar :is(.find span,.asof,.fullscreen,.spacer:nth-of-type(3)){display:none}
+  #appbar #sync{min-width:32px;padding:0 8px;height:29px;font-size:12px}
+  #alerts{bottom:67px;right:10px}
+}
+@container chart (max-width:535px){
+  .title-core,.head-price{gap:3px}.instrument strong,.last-price{font-size:15px}.title-core .sname,.head-actions .ic-camera,.head-actions button:has(.ic-camera),.title-core .ic-chevron,.cash-change{display:none}
+  .title-core .star{width:17px}.quote-head :is(.compact-trigger,.only-mobile,.head-actions button){width:24px}.head-price .unit-switch,.head-price .chip{font-size:10px;padding:2px 3px}
+  .change{font-size:11px}.quote-head{height:42px;padding-inline:5px;gap:2px}
+  .chart-bar{gap:3px;height:36px;padding-inline:7px}.chart-bar .tabbar{gap:12px}.chart-bar .tabbar button,.chart-bar .segments button{font-size:11px;padding-inline:0}
+  .chart-bar .segments button{min-width:22px;padding:0 2px}.chart-bar .price-tools{gap:2px}
+  .chart-bar .indicator-btn{padding:3px}.price-tools .separator,.price-tools .chart-type,.chart-context,.years-note{display:none}
+  #overlay{right:52px;left:7px;top:5px;font-size:10px;line-height:14px}#ohlc{gap:5px}#ohlc .day-label{display:none}
+  #legends{margin-top:1px;gap:7px}#legends span{gap:3px}.legend-vol{display:none!important}
+  .chart-foot{padding-inline:5px}.chart-foot .segments button{padding-inline:8px}
+  .cone-stats div{padding:0 5px;font-size:10px;line-height:1.3}.cone-stats b{font-size:12px}
+  #tv-controls{padding-inline:5px;gap:5px}#tv-controls select{width:34%}#tv-controls input{width:30%;flex:1}#tv-controls .spacer{display:none}
+}
+@container dock (max-width:525px){
+  .dock-bar{padding:0 5px 0 9px;gap:3px;height:37px}.dock-bar .count,.dock-bar .ic-download,.dock-bar button:has(.ic-download),.dock-bar [data-act=factors]{display:none}
+  .dock-bar .tabbar{gap:12px}.dock-bar .row-actions button{width:25px}.grid .last{display:none}.grid .state .badge{font-size:10.5px;min-width:0}
+  .grid .rank{width:27px}.grid :is(th,td){padding-inline:5px}.grid :is(th,td):last-child{padding-right:9px}
+}
+@media(max-height:520px){:root{--plot-h:140px;--head:39px;--foot:0px}#status{display:none}#rail{overflow:auto}#rail button{min-height:40px}#rail .help-trigger{display:none}.appbar{height:39px}}
+
