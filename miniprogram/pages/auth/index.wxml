@@ -5,13 +5,25 @@
     </view>
   </view>
   <view class="panel a-pad" wx:if="{{phase==='login'}}">
-    <view class="a-title">{{scanning?'登录后确认电脑端访问':'微信登录'}}</view>
-    <view class="a-hint">登录后，自选、持仓、交易记录和量化策略会与 Web 端同步。每位用户可领取一次 <text class="ink bold">1,000 美元</text>模拟资金。</view>
-    <view class="act wx-entry {{busy||!enabled||preview?'disabled':''}}" role="button" bindtap="signIn">{{busy?'正在连接…':'微信一键登录'}}</view>
-    <view class="a-note">{{preview?'当前为网页预览，请在微信小程序中登录。':'仅用于识别账户，无需提供手机号或头像。'}}</view>
+    <block wx:if="{{local}}">
+      <view class="a-title">本地测试账号</view>
+      <view class="a-hint">与 Web 共用测试账号，可买卖股票和 ETF、查看持仓并开启量化自动交易。</view>
+      <view class="a-wallet">
+        <view class="between"><text>一次性模拟本金</text><text class="a-unit">USD</text></view>
+        <view class="a-usd num">$1,000<text>.00</text></view>
+      </view>
+      <view class="act a-enter {{busy?'disabled':''}}" role="button" bindtap="signIn">{{busy?'正在打开账户…':'本地测试登录'}}</view>
+      <view class="a-note">仅限本机共享测试，数据与微信账户分开保存。</view>
+    </block>
+    <block wx:else>
+      <view class="a-title">{{scanning?'登录后确认电脑端访问':'微信登录'}}</view>
+      <view class="a-hint">登录后，自选、持仓、交易记录和量化策略会与 Web 端同步。每位用户可领取一次 <text class="ink bold">1,000 美元</text>模拟资金。</view>
+      <view class="act wx-entry {{busy||!enabled||preview?'disabled':''}}" role="button" bindtap="signIn">{{busy?'正在连接…':'微信一键登录'}}</view>
+      <view class="a-note">{{preview?'当前为网页预览，请在微信小程序中登录。':'仅用于识别账户，无需提供手机号或头像。'}}</view>
+    </block>
     <view class="a-note rise" wx:if="{{message}}">{{message}}</view>
     <view class="a-note warn" wx:if="{{error}}">{{error}} <text class="link" bindtap="init">重新检测</text></view>
-    <block wx:if="{{debug}}">
+    <block wx:if="{{debug&&!local}}">
       <view class="a-link link" bindtap="toggle">{{pair?'收起设置':'网关设置'}}</view>
       <block wx:if="{{pair}}">
         <input class="field" data-v="endpoint" placeholder="HTTPS 网关地址" value="{{endpoint}}" bindinput="input"/>

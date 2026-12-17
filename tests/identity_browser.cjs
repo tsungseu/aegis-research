@@ -11,7 +11,7 @@ async function installPhone(page,subject='alice'){
   },subject)
 }
 async function authToken(page){
-  return page.evaluate(()=>JSON.parse(localStorage.getItem('aegis-wechat-v1')).token)
+  return page.evaluate(()=>wx.getStorageSync('aegis-wechat-v1').token)
 }
 async function sceneFor(desktop){
   const frame=desktop.frameLocator('iframe[title*="aegis"]').first()

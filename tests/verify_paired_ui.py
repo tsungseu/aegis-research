@@ -59,6 +59,12 @@ def spawn(context, root, name, args, url):
 
 def main():
     automatic = os.environ.get("AEGIS_TEST_AUTO") == "1"
+    local = os.environ.get("AEGIS_TEST_LOCAL") == "1"
+    if local:
+        assert not (os.environ.get("AEGIS_TEST_IDENTITY") or os.environ.get("AEGIS_TEST_RESEARCH"))
+        os.environ["AEGIS_LOCAL_PREVIEW"] = "1"
+    else:
+        os.environ.pop("AEGIS_LOCAL_PREVIEW", None)
     live = os.environ.get("AEGIS_TEST_LIVE","")
     assert live in ("","offline","replay") and not (live and automatic)
     os.environ["AEGIS_OPEND_PORT"]=str(free_port())
@@ -69,9 +75,10 @@ def main():
         for name in ("app.py", "mobile_gateway.py"):
             shutil.copy2(ROOT / name, root / name)
         shutil.copyfile(ROOT / "tests/fixtures/universe.yaml", root / "config/universe.yaml")
-        # Only the upstream provider is simulated in this disposable copy.
-        with (root / "src/identity.py").open("a", encoding="utf8") as mock:
-            mock.write('''
+        # Exercise the shipped local login without substituting any identity code.
+        if not local:
+            with (root / "src/identity.py").open("a", encoding="utf8") as mock:
+                mock.write('''
 class OfflineProvider(WeChat):
     def __init__(self):
         super().__init__("wx"+"c"*16, secrets.token_hex(16))
@@ -111,8 +118,12 @@ def identity():
             seed = root / "config/practice_daily.parquet"
             bars = pd.read_parquet(seed)
             dates = sorted(bars.date.unique())
-            bars["date"] = bars.date.map(dict(zip(dates, pd.bdate_range(end=day, periods=len(dates)))))
-            bars.to_parquet(seed,index=False)
+            if dates[-1] != pd.Timestamp(day):
+                bars["date"] = bars.date.map(dict(zip(dates, pd.bdate_range(end=day, periods=len(dates)))))
+                bars.to_parquet(seed,index=False)
+                print("Temporary fixture shifted for the offline test only.")
+            else:
+                print("Using shipped historical closes without any date changes.")
         # Optional public-market coverage in release validation. Never copy a ledger.
         if not automatic and os.environ.get("AEGIS_PUBLIC_BARS") == "1":
             for name in ("fx_rates", "market_daily"):
@@ -150,7 +161,18 @@ def identity():
             assert not (root / "data/portfolio_holdings.json").exists()
             assert original == (root / "config/universe.yaml").read_bytes()
             assert not (root / "data/practice/ledger.sqlite3").exists()
-            ledgers = list((root / "data/users").glob("*/data/practice/ledger.sqlite3"))
+            area = root / "data/local-preview" if local else root / "data"
+            if local:
+                assert not (root / "data/users").exists()
+                assert not (root / "data/identity").exists()
+                registry = sqlite3.connect(area / "identity/users.sqlite3")
+                try:
+                    assert registry.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 1
+                    assert registry.execute("SELECT COUNT(*) FROM scans").fetchone()[0] == 0
+                finally:
+                    registry.close()
+                print("PASS one local identity, no WeChat database, no QR tickets")
+            ledgers = list((area / "users").glob("*/data/practice/ledger.sqlite3"))
             if auth_ui:
                 assert len(ledgers) == 2
                 for ledger in ledgers:

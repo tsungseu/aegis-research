@@ -43,10 +43,10 @@ export function openLogin(packet,enter){
     <span class="login-mode">${icon('lock',15)}访客模式</span></header>
     <div class="login-body"><section class="pub-market" aria-label="访客行情"></section>
       <section class="login-panel"><div class="login-content">
-        <h1>微信扫码登录</h1>
-        <p class="login-tip">${info.ready?'使用微信扫一扫，打开 Aegis Research 小程序。':'接入微信后，可用小程序确认电脑登录。'}</p>
+        <h1>${info.local?'本地测试账号':'微信扫码登录'}</h1>
+        <p class="login-tip">${info.local?'Web 和小程序预览共用一个模拟账户。':info.ready?'使用微信扫一扫，打开 Aegis Research 小程序。':'接入微信后，可用小程序确认电脑登录。'}</p>
         <div id="qr-area" aria-live="polite"></div>
-        <p class="login-benefit">登录后同步自选、持仓、交易记录和量化策略。每位用户可领取一次 <b>1,000 美元</b>模拟资金。</p>
+        <p class="login-benefit">${info.local?'本机使用者可进入同一测试账号。请勿录入真实账户信息。测试数据单独保存在本机，不会同步到微信。':'登录后同步自选、持仓、交易记录和量化策略。每位用户可领取一次 <b>1,000 美元</b>模拟资金。'}</p>
       </div></section></div>
     <footer class="login-foot"><span>行情快照仅供研究，非实时报价</span><span>模拟交易不涉及真实资金</span></footer>`;
   market(root,info.quotes||[]);
@@ -95,7 +95,26 @@ export function openLogin(packet,enter){
       timer=setTimeout(poll,1400);
     }catch(e){if(epoch===version)prompt('无法获取登录码',e.message,'重新获取登录码',start);}
   }
-  if(!info.ready){
+  if(info.local){
+    area.className='preview-entry';
+    area.innerHTML=`<div class="preview-wallet"><div>一次性模拟本金 <span>USD</span></div>
+      <strong>$1,000<small>.00</small></strong>
+      <p>股票与 ETF · 量化调仓 · 自动止盈止损</p></div>
+      <button type="button" id="local-login" class="btn login-action">${icon('person',17)}本地测试登录</button>
+      <p class="preview-message" role="status">${esc(packet.reason||'无需微信授权，首次登录后可领取模拟资金。')}</p>`;
+    const btn=$('#local-login',area),message=$('.preview-message',area);
+    btn.onclick=async()=>{
+      if(btn.disabled)return;
+      btn.disabled=true;message.textContent='正在打开模拟账户…';
+      try{
+        const data=await rpc('authLocal');
+        if(!data.user?.local)throw Error('本地登录未生效，请检查启动模式。');
+        await enter(data);
+      }catch(error){
+        btn.disabled=false;message.textContent=error.message;
+      }
+    };
+  }else if(!info.ready){
     const local=['127.0.0.1','localhost','[::1]'].includes(location.hostname);
     prompt('微信登录待配置',local?'在电脑上运行 setup-wechat.cmd，配置小程序并重启服务后再检测。':info.reason,'重新检测',()=>rpc('bootstrap'),'lock');
   }else if(packet.reason){

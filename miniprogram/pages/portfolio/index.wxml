@@ -36,7 +36,7 @@
           <view class="delete center" bindtap="remove" data-v="{{item.symbol}}"><image class="smicon" src="/assets/close.png"/></view>
         </view>
       </view>
-      <view class="caption">均价按人民币填写。试算不会改动台账，保存后持仓和现金同步到当前微信账户。</view>
+      <view class="caption">均价按人民币填写。试算不会改动台账，保存后持仓和现金同步到当前账户。</view>
       <view class="sticky-actions"><view class="ghost grow" data-v="preview" bindtap="submit">试算调仓</view><view class="act grow" data-v="save" bindtap="submit">{{saving?'处理中…':'保存台账'}}</view></view>
     </block>
   </block>

@@ -28,7 +28,20 @@ def main():
             msg = {"id": "boot", "action": "bootstrap"}
             token = "boot"
         try:
-            packet = desktop().request(session, msg, st.context.ip_address or "local")
+            access = desktop()
+            peer = st.context.ip_address
+            if access.auth.local:
+                # Streamlit represents loopback clients as None. Do not use that fact
+                # alone to authorize a connection: require the loopback-only listener.
+                listener = st.get_option("server.address")
+                port = st.get_option("server.port")
+                host = st.context.headers.get("Host", "").lower()
+                if listener != "127.0.0.1" or host not in {f"127.0.0.1:{port}", f"localhost:{port}"}:
+                    session.clear()
+                    raise ValueError("请通过本机测试启动脚本和回环地址打开工作台。")
+                if peer is None:
+                    peer = listener
+            packet = access.request(session, msg, peer or "local", st.context.headers)
         except ValueError as exc:
             packet = {"error": str(exc)}
         except Exception:

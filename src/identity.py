@@ -4,6 +4,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from functools import lru_cache
 import hashlib
+import os
 from pathlib import Path
 import re
 import secrets
@@ -12,6 +13,7 @@ import time
 
 from .accounts import Principal, Workspaces, public_quotes
 from .data_manager import ROOT
+from .local_preview import SWITCH, require_local_workspace
 from .wechat import LoginError, RateLimited, SessionExpired, WeChat
 
 QR_TTL = 120
@@ -46,20 +48,30 @@ def exact(args, *keys):
 
 
 class Identity:
-    def __init__(self, root=ROOT, provider=None, clock=time.time):
+    def __init__(self, root=ROOT, provider=None, clock=time.time, *, local=False):
         self.root = Path(root)
-        self.wx = provider or WeChat.load(root)
-        self.spaces = Workspaces(root)
+        self.local = local
+        if local:
+            require_local_workspace(self.root)
+            if provider is not None:
+                raise LoginError("本地测试不能接入微信身份服务。")
+        self.wx = WeChat() if local else (provider or WeChat.load(root))
+        self.issuer = "aegis:local-preview:v1" if local else self.wx.app_id
+        self.spaces = Workspaces(root, local=local)
         self.clock = clock
-        self.path = self.root / "data/identity/users.sqlite3"
+        self.path = self.spaces.area / "identity/users.sqlite3"
+        if local and self.path.resolve() != self.path:
+            raise LoginError("测试身份库目录异常。")
         self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        users = self.root / "data/users"
+        users = self.spaces.area / "users"
         if (not self.path.is_file() or not self.path.stat().st_size) and users.is_dir() and any(users.iterdir()):
             raise LoginError("已有用户文件但身份库缺失，已停止创建账户，请恢复完整备份。")
         with self.db() as db:
             db.executescript(_SCHEMA)
             app = db.execute("SELECT value FROM settings WHERE name='issuer'").fetchone()
-            self.mismatch = bool(app and self.wx.ready and app[0] != self.wx.app_id)
+            self.mismatch = bool(app and (local or self.wx.ready) and app[0] != self.issuer)
+            if local and self.mismatch:
+                raise LoginError("测试身份库与当前模式不符。")
 
     @contextmanager
     def db(self, write=False):
@@ -78,15 +90,19 @@ class Identity:
 
     @property
     def ready(self):
-        return self.wx.ready and not self.mismatch
+        return (self.local or self.wx.ready) and not self.mismatch
 
     def check(self):
+        if self.local:
+            raise LoginError("本地测试模式不支持微信身份操作。")
         self.wx.check()
         if self.mismatch:
             raise LoginError("该数仓已绑定其他微信小程序，请核对 AppID。")
 
     def info(self, include_quotes=True):
-        out = {"ready": self.ready, "lifetime": QR_TTL}
+        out = {"ready": self.ready and not self.local, "lifetime": QR_TTL}
+        if self.local:
+            out["local"] = True
         if include_quotes:
             out["quotes"] = public_quotes()
         if not self.ready:
@@ -121,10 +137,10 @@ class Identity:
                             FROM sessions s JOIN users u ON u.uid=s.uid
                             JOIN settings cfg ON cfg.name='issuer' AND cfg.value=?
                             WHERE s.digest=? AND s.device=? AND s.expires>?""",
-                         (self.wx.app_id, digest(token), device, self._now())).fetchone()
+                         (self.issuer, digest(token), device, self._now())).fetchone()
         if not row:
             raise SessionExpired()
-        return Principal(**dict(row))
+        return Principal(**dict(row), local=self.local)
 
     def verify(self, token, device):
         with self.db() as db:
@@ -142,9 +158,20 @@ class Identity:
                 raise LoginError("该微信凭证已用过，请重新登录。")
         openid = self.wx.exchange(code)
         subject = digest(self.wx.app_id + "\x00" + openid)
+        return self._open_session(subject, "mini", previous)
+
+    def local_login(self, device, *, peer="", previous=""):
+        """A single server-chosen, non-transferable practice identity per local installation."""
+        if not self.local or device not in LIFETIMES:
+            raise LoginError("本服务未开放本地测试登录。")
+        require_local_workspace(self.root)
+        self.throttle("preview", peer, 40)
+        return self._open_session(digest(self.issuer), device, previous)
+
+    def _open_session(self, subject, device, previous):
         with self.db(True) as db:
-            db.execute("INSERT OR IGNORE INTO settings VALUES('issuer',?)", (self.wx.app_id,))
-            if db.execute("SELECT value FROM settings WHERE name='issuer'").fetchone()[0] != self.wx.app_id:
+            db.execute("INSERT OR IGNORE INTO settings VALUES('issuer',?)", (self.issuer,))
+            if db.execute("SELECT value FROM settings WHERE name='issuer'").fetchone()[0] != self.issuer:
                 raise LoginError("该数仓已绑定其他微信小程序。")
             row = db.execute("SELECT uid FROM users WHERE subject=?", (subject,)).fetchone()
             if row:
@@ -156,8 +183,8 @@ class Identity:
                 self.spaces.create(uid)
             if previous:
                 self._revoke(db, digest(previous), False)
-            token = self._issue(db, uid, "mini")
-            return {"token": token, "user": self._user(db, token, "mini").public()}
+            token = self._issue(db, uid, device)
+            return {"token": token, "user": self._user(db, token, device).public()}
 
     @staticmethod
     def _revoke(db, key, everywhere):
@@ -242,10 +269,12 @@ class Identity:
     def accounts(self):
         with self.db() as db:
             rows = db.execute("SELECT uid,number,space FROM users").fetchall()
-        return [Principal(**dict(r), device="runner", expires=0) for r in rows]
+        return [Principal(**dict(r), device="runner", expires=0, local=self.local) for r in rows]
 
     def bind_legacy(self, number):
         """Local, offline administrative command only. No equivalent HTTP/RPC route."""
+        if self.local:
+            raise LoginError("本地测试账户不得绑定旧账本。")
         from . import practice_sync as sync
         from .data_manager import DataManager
         from .practice_auto import enabled
@@ -281,4 +310,4 @@ class Identity:
 
 @lru_cache(maxsize=1)
 def identity():
-    return Identity()
+    return Identity(local=os.environ.get(SWITCH) == "1")

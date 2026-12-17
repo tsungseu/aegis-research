@@ -244,7 +244,7 @@ function openGroups(v){
     `<div class="groups-split"><div class="group-lists stack"><div class="group-heading spread"><b>我的分组</b>${ib('group-add','folderPlus','新建自选分组','','mini',16)}</div>
       <div class="group-enum scroll"></div>${act('group-add',icon('plus',14)+'新建分组','','','group-add')}</div>
       <section class="group-editor stack"></section></div>`,
-    `<span class="caption">分组随微信账户同步，不改变轮动规则</span><span class="spacer"></span>${act('close','取消','','','btn')+submit('保存分组')}`,
+    `<span class="caption">分组随账户同步，不改变轮动规则</span><span class="spacer"></span>${act('close','取消','','','btn')+submit('保存分组')}`,
     'groups-dialog','save-groups');
   drawGroups();
 }

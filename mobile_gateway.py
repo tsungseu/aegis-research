@@ -21,7 +21,7 @@ import uvicorn
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
-from starlette.responses import FileResponse, JSONResponse, Response
+from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from starlette.routing import Route, WebSocketRoute, Mount
 from starlette.staticfiles import StaticFiles
 from starlette.websockets import WebSocket, WebSocketDisconnect
@@ -34,6 +34,7 @@ if __name__ == "__main__":
 
 from src.access import MobileAccess
 from src.identity import identity
+from src.local_preview import same_computer
 from src.wechat import LoginError, RateLimited, SessionExpired
 from src.practice_sync import workspace_id
 
@@ -86,10 +87,14 @@ def create_app(token="", public="", *, access=None):
     if public and (token or not re.fullmatch(r"(?:[a-z0-9][a-z0-9-]*\.)+[a-z]{2,63}", public)):
         raise ValueError("正式网关请仅配置 HTTPS 域名，不要使用局域网配对密钥。")
     access = access or MobileAccess()
+    if access.auth.local and (public or token):
+        raise ValueError("本地测试账户不可通过公网或局域网网关访问。")
     if public and not access.auth.ready:
         raise ValueError("正式网关需要先配置小程序身份。")
 
     async def api(request: Request):
+        if access.auth.local and not same_computer(request.client.host if request.client else "", request.headers):
+            return _reply({"error": "仅允许本机预览访问。"}, 403)
         if not (request.headers.get("x-aegis-client") == "mini-v1"
                 and authorized(request, token, public, request.headers.get("x-aegis-key", ""))):
             return _reply({"error": "未配对或密钥过期。请检查网关地址和配对密钥。"}, 403)
@@ -113,7 +118,8 @@ def create_app(token="", public="", *, access=None):
                 return _reply({"error": "请通过 HTTPS 网关登录。"}, 403)
             if public and request.headers.get("x-forwarded-proto") == "https":
                 peer = request.headers.get("x-real-ip", peer)[:64]
-            result = await run_in_threadpool(access.request, obj.get("action"), obj.get("args", {}), bearer, peer)
+            result = await run_in_threadpool(access.request, obj.get("action"), obj.get("args", {}), bearer, peer,
+                                             request.headers)
             return _reply({"result": result})
         except SessionExpired as exc:
             return _reply({"error": str(exc)}, 401)
@@ -130,6 +136,9 @@ def create_app(token="", public="", *, access=None):
             return _reply({"error": "暂时无法读取本机工作区，请检查网关与本地行情。"}, 500)
 
     async def stream(ws: WebSocket):
+        if access.auth.local and not same_computer(ws.client.host if ws.client else "", ws.headers):
+            await ws.close(code=4403)
+            return
         client = uuid4().hex
         await ws.accept()
         cursor = previous = task = None
@@ -194,6 +203,8 @@ def create_app(token="", public="", *, access=None):
         if (not token and request.client and request.client.host in LOCAL and
                 request.url.hostname in LOCAL and not request.headers.get("x-forwarded-for")):
             info["workspace"] = workspace_id(BASE / "data")
+            if access.auth.local:
+                info["local"] = True
         return _reply(info)
 
     async def preview(request):
@@ -203,6 +214,13 @@ def create_app(token="", public="", *, access=None):
             return Response(status_code=404)
         if not request.client or request.client.host not in LOCAL or request.url.hostname not in LOCAL:
             return Response(status_code=404)
+        if name == "index.html" and access.auth.local:
+            # Give the browser preview its own storage namespace. The API still
+            # enforces the launch mode, device, origin and session on every request.
+            html = (BASE / "mobile_preview/index.html").read_text(encoding="utf-8-sig")
+            html = html.replace("<html ", '<html data-local-preview="1" ', 1)
+            html = html.replace("微信小程序预览", "小程序预览 · 本地测试")
+            return HTMLResponse(html, headers={"Cache-Control": "no-store", "X-Frame-Options": "DENY"})
         return FileResponse(BASE / "mobile_preview" / name, headers={"Cache-Control": "no-store"})
 
     app = Starlette(routes=[Route("/health", health), Route("/api", api, methods=["POST"]),
@@ -250,6 +268,8 @@ def main():
     key = os.getenv("AEGIS_KEY", "")
     public = identity().wx.host
     if args.lan:
+        if identity().local:
+            raise SystemExit("本地测试不支持局域网模式。")
         if public:
             raise SystemExit("局域网调试和正式域名配置请分别启动。")
         available = [i for i in socket.gethostbyname_ex(socket.gethostname())[2]

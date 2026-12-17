@@ -77,7 +77,7 @@ export function parameterGroups(strategy,keys=Object.keys(S.market.schema)){
   }).join('');
 }
 function parameters(values=S.model.options.strategy){
-  shell('策略参数','sliders',parameterGroups(values)+warning('保存后，信号、组合与回测使用同一组参数，并同步到微信小程序。'),
+  shell('策略参数','sliders',parameterGroups(values)+warning('保存后，信号、组合与回测使用同一组参数，并同步到小程序。'),
     applyFooter(act('reset-params',icon('reset',14)+'恢复默认','','','btn link'),'应用参数'),'drawer settings','parameters');
 }
 function riskInput(){
@@ -156,7 +156,7 @@ function editBook(){
     <div class="spread edit-controls">${act('add-row',icon('plus',14)+'新增持仓','','','btn link')}
       <label class="inline"><span>可用现金</span>${unit('cash',options.cash,'CNY','required step="0.01" min="0" max="1000000000000000"')}</label></div>
     <div id="draft-summary" class="spread"></div><div id="preview-orders" hidden></div>
-     ${warning('持仓、成本和可用现金同步到当前微信账户。重复代码按加权均价合并，零份额行不保存。')}
+     ${warning('持仓、成本和可用现金同步到当前账户。重复代码按加权均价合并，零份额行不保存。')}
     <label class="check-line clear-confirm" hidden><input type="checkbox" id="confirm-empty">确认清空当前持仓记录</label>`,
     applyFooter(act('preview-book',icon('eye',15)+'预览调仓','','','btn'),'保存台账'),'book-dialog','edit-book');
   const form=$('[data-form=edit-book]');
@@ -285,8 +285,8 @@ function help(){
       <p><b>自选</b>　选择行情或信号行，联动本地价格、动量与风险诊断。点击文件夹管理分组，同一标的可加入多组。拖动图表下沿调整信号区高度，双击复位。</p>
       <p><b>多股同列</b>　每页最多四只，按当前自选分组及排序显示。悬停查看同一天的报价，点右上角展开单只 K 线。缺失日期不补价。</p>
       <p><b>市场</b>　用全球 ETF 查代码、英文名或常用中文简称。核验挂牌和历史行情后加入自选，勾选纳入轮动方可参与排名。查找时只提交检索词与行情代码。</p>
-      <p><b>组合</b>　录入实际份额、人民币成本和现金。调仓计划按先卖后买计算，台账随微信账号同步。</p>
-      <p><b>模拟</b>　每个微信账号可领取一次 1,000 美元模拟资金。点击证券手动买卖，或选择量化策略预览调仓。策略选择和资金范围双端同步，研究页试算参数仅用于研究。</p>
+      <p><b>组合</b>　录入实际份额、人民币成本和现金。调仓计划按先卖后买计算，台账随账户同步。</p>
+      <p><b>模拟</b>　每个账号可领取一次 1,000 美元模拟资金。点击证券手动买卖，或选择量化策略预览调仓。策略选择和资金范围双端同步，研究页试算参数仅用于研究。</p>
       <p><b>研究</b>　选择区间和调仓周期，检查净值、回撤与每个交易日的仓位变化。历史回测没有使用今日 IOPV。</p>
       <p><b>数据</b>　维护标的、更新日线与汇率，检查行情覆盖和同步日志。日线和列表为本地快照，TradingView 行情由外部服务提供。</p>
     </div>`)+pane('快捷键',shortcuts.map(([label,...keys])=>`<div class="key-row spread"><span>${label}</span><div class="inline">${keys.map(k=>`<kbd>${k}</kbd>`).join('')}</div></div>`).join(''))+

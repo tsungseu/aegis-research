@@ -4,7 +4,7 @@
   </view></view>
   <view class="panel pad row gap2">
     <image class="logo" src="/assets/mark.png"/>
-    <view class="grow"><view class="brand">Aegis Research</view><view class="small muted">微信账户 {{number}}</view></view>
+    <view class="grow"><view class="brand">Aegis Research</view><view class="small muted">{{local?'本地测试账号':'微信账户'}} {{number}}</view></view>
     <view class="ghost compact" bindtap="logout" data-v="mini">退出登录</view>
   </view>
   <view class="section option" bindtap="practice"><image class="icon" src="/assets/portfolio-on.png"/><view class="grow">模拟交易</view><view class="amber small">美元账户</view><image class="smicon" src="/assets/forward.png"/></view>

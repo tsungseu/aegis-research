@@ -82,6 +82,31 @@ t('A new host clears account and drafts, a failed pairing preserves the original
   }finally{delete global.getApp;delete global.wx}
 })
 
+t('Local preview signs in only on its own loopback origin without a WeChat login provider',async()=>{
+  const url='http://127.0.0.1:8765',cache={'aegis-endpoint':url},data={}
+  global.getApp=()=>({globalData:data})
+  let requests=0
+  global.wx={previewOrigin:url,getStorageSync:k=>cache[k],removeStorageSync:k=>delete cache[k],
+    setStorageSync:(k,v)=>cache[k]=v,request:o=>{
+      requests++;a.equal(o.url,url+'/api');a.deepEqual(o.data,{action:'authLocal',args:{}})
+      o.success({statusCode:200,data:{result:{token:'fixture',user:{local:true,number:'local'}}}})
+    }}
+  try{
+    a.equal((await net.signInLocal()).local,true)
+    a.equal(net.profile().number,'local')
+    net.clearAccount()
+    a.equal(net.profile(),null)
+    wx.login=()=>{}
+    await a.rejects(()=>net.signInLocal())
+    delete wx.login
+    cache['aegis-endpoint']='http://127.0.0.1:8766'
+    await a.rejects(()=>net.signInLocal())
+    cache['aegis-endpoint']=wx.previewOrigin='https://example.test'
+    await a.rejects(()=>net.signInLocal())
+    a.equal(requests,1)
+  }finally{net.pause();delete global.getApp;delete global.wx}
+})
+
 const practice=require('../miniprogram/utils/practice')
 t('Paper orders use milli-shares and the largest affordable whole exchange lot',()=>{
   const item={symbol:'AAPL',name:'苹果',price:326.57,step:1,maxBuy:3.055,maxSell:.25}

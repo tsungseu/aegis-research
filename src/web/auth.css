@@ -34,6 +34,17 @@
 .login-content .login-action:hover{background:#4279ff}
 .login-benefit{border-top:1px solid #333b4b;padding-top:21px;text-align:left}
 .login-benefit b{color:var(--bright)}
+#qr-area.preview-entry{margin:25px auto 20px}
+.preview-wallet{box-sizing:border-box;width:100%;padding:22px;text-align:left;border:1px solid #343e54;border-radius:6px;background:#171c29}
+.preview-wallet>div{display:flex;justify-content:space-between;align-items:center;color:#a8b6cf;font-size:13px}
+.preview-wallet>div span{color:#8db4ff;font-size:11px;letter-spacing:1px}
+.preview-wallet strong{display:block;color:#f4f7ff;font-weight:600;font-size:36px;font-variant-numeric:tabular-nums;line-height:1.25;margin:8px 0 12px;letter-spacing:-.6px}
+.preview-wallet small{font-size:22px;color:#b1c2df}
+.preview-wallet p{font-size:12px}
+#local-login{height:44px;gap:9px;justify-content:center;font-weight:600}
+#local-login:disabled{opacity:.62;cursor:progress}
+.login-content .preview-message{margin-top:10px;font-size:12px}
+.appbar .account-entry.preview-account{border:1px solid #96682b;color:#ffb64c;background:#392d21;border-radius:5px;font-size:12px;width:39px;height:28px}
 .qr-wrap{background:white;display:grid;place-items:center;padding:9px;border-radius:6px;overflow:hidden}
 .qr-wrap.scanned{position:relative}
 .qr-wrap.scanned::after{position:absolute;inset:0;content:'已扫码';display:grid;place-items:center;background:#162234f2;color:#35d1a5;font-size:20px}

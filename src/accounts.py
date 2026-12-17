@@ -23,23 +23,34 @@ class Principal:
     space: str
     device: str
     expires: int
+    local: bool = False
 
     def public(self):
         # No OpenID, filesystem key, bearer token or QR proof is included.
-        return {"number": self.number, "device": self.device, "expires": self.expires}
+        result = {"number": self.number, "device": self.device, "expires": self.expires}
+        if self.local:
+            result["local"] = True
+        return result
 
 
 class Workspaces:
-    def __init__(self, root):
+    def __init__(self, root, *, local=False):
         self.root = Path(root).resolve()
+        self.local = local
+        self.area = self.root / ("data/local-preview" if local else "data")
+        if local and (self.area.resolve() != self.area or (self.area / "users").resolve() != self.area / "users"):
+            raise LoginError("本地测试目录不能指向其他位置。")
         self.template = self.root / "config/universe.default.yaml"
 
     def _path(self, space):
-        if space == "legacy":
+        if space == "legacy" and not self.local:
             return self.root
         if not re.fullmatch(r"[a-f0-9]{32}", space):
             raise LoginError("账户目录标识无效。")
-        return self.root / "data/users" / space
+        directory = self.area / "users" / space
+        if self.local and directory.resolve() != directory:
+            raise LoginError("测试账户目录异常，请检查本机配置。")
+        return directory
 
     def create(self, uid):
         """Called only when registering a new user inside the identity transaction."""

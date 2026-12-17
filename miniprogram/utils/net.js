@@ -7,6 +7,8 @@ const session=()=>{
   return auth&&auth.url===settings().url&&auth.token&&auth.user?auth:null
 }
 const profile=()=>session()?.user||null
+const canPreview=()=>!!wx.previewOrigin&&!wx.login&&!cfg.fixed&&settings().url===wx.previewOrigin&&
+  /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(wx.previewOrigin)
 let loginEpoch=0,monitorTimer=null,checking=false,redirecting=false
 function clearAccount(){
   loginEpoch++;clearInterval(monitorTimer);monitorTimer=null
@@ -38,7 +40,8 @@ function address(value){
 function request(action,args={},at=settings()){
   return new Promise((resolve,reject)=>{
     const url=address(at.url),epoch=loginEpoch
-    const auth=session(),guest=action==='authInfo'||action==='authWechat'
+    if(action==='authLocal'&&(!canPreview()||url!==wx.previewOrigin))return reject(Error('仅本机浏览器预览可用'))
+    const auth=session(),guest=action==='authInfo'||action==='authWechat'||action==='authLocal'
     const bearer=auth&&auth.url===url&&secure(url)?auth.token:''
     if(!guest&&!bearer){
       if(action!=='authMe')loginPage()
@@ -67,6 +70,15 @@ async function signIn(){
     fail:()=>reject(Error('微信登录未完成，请重试'))}))
   if(epoch!==loginEpoch)throw Error('账户已切换')
   const auth=await request('authWechat',{code})
+  return useAccount(auth)
+}
+async function signInLocal(){
+  if(!canPreview())throw Error('请通过本机预览登录')
+  const auth=await request('authLocal')
+  if(!auth.user?.local)throw Error('本地登录未生效，请检查启动模式')
+  return useAccount(auth)
+}
+function useAccount(auth){
   if(!auth.token||!auth.user?.number)throw Error('登录结果无效')
   clearAccount()
   wx.setStorageSync(storage,{url:settings().url,token:auth.token,user:auth.user})
@@ -225,4 +237,4 @@ function resetWorkspace(){
   Object.assign(app(),{group:'all',focus:'',cash:0,edit:'',order:[],favorites:[],screen:null,workspace:(app().workspace||0)+1})
 }
 module.exports={request,home,write,settings,configure,invalidate,resetWorkspace,stream,stop,notice,confirm,app,address,
-  profile,signIn,logout,loginPage,clearAccount,monitor,pause,checkAccount,favorite,fixed:!!cfg.fixed}
+  profile,signIn,signInLocal,canPreview,logout,loginPage,clearAccount,monitor,pause,checkAccount,favorite,fixed:!!cfg.fixed}

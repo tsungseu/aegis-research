@@ -4,6 +4,8 @@
 const $=s=>document.querySelector(s),el=tag=>document.createElement(tag)
 const screen=$('#screen'),nav=$('#nav'),device=$('#device'),menu=$('#capsule'),overlay=$('#overlay')
 const config=window.AegisApp,app={},stack=[],mods={}
+const local=document.documentElement.dataset.localPreview==='1'
+const storeKey=k=>local?'aegis-local-preview:'+k:k
 let current,register,pending=0,toastKey,handleLong=false,startY=0
 const now=()=>$('#time').textContent=new Date().toTimeString().slice(0,5)
 now();setInterval(now,10000)
@@ -34,11 +36,16 @@ function modal(o,sheet){
   overlay.replaceChildren(box)
 }
 const wx=window.wx={
+  previewOrigin:local?window.location.origin:'',
   getWindowInfo:windowInfo,getSystemInfoSync:windowInfo,
   getMenuButtonBoundingClientRect:()=>({top:28,height:32,width:87,left:device.clientWidth-97,bottom:60}),
-  getStorageSync:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(_){return ''}},
-  setStorageSync:(k,v)=>localStorage.setItem(k,JSON.stringify(v)),
-  removeStorageSync:k=>localStorage.removeItem(k),
+  getStorageSync:k=>{
+    if(local&&k==='aegis-endpoint')return window.location.origin
+    if(local&&k==='aegis-key')return ''
+    try{return JSON.parse(localStorage.getItem(storeKey(k)))}catch(_){return ''}
+  },
+  setStorageSync:(k,v)=>localStorage.setItem(storeKey(k),JSON.stringify(v)),
+  removeStorageSync:k=>localStorage.removeItem(storeKey(k)),
   stopPullDownRefresh:()=>{},nextTick:fn=>requestAnimationFrame(fn),
   showModal:o=>modal(o,false),showActionSheet:o=>modal(o,true),
   showToast:o=>{const n=$('#feedback');n.textContent=o.title;n.hidden=false;clearTimeout(toastKey);toastKey=setTimeout(()=>n.hidden=true,o.duration||1800)},

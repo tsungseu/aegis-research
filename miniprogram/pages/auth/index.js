@@ -1,7 +1,7 @@
 const net=require('../../utils/net'),u=require('../../utils/ui')
 function decode(value){try{return decodeURIComponent(value||'')}catch(_){return ''}}
 Page({
- data:{...u.flags(),busy:true,enabled:false,preview:false,message:'',error:'',quotes:[],number:'',
+ data:{...u.flags(),busy:true,enabled:false,preview:false,local:false,message:'',error:'',quotes:[],number:'',
    phase:'login',scanning:false,display:'',ttl:0,endpoint:'',key:'',pair:false,debug:!net.fixed},
  onLoad(options){
    this.scene=decode(options.scene)
@@ -20,8 +20,10 @@ Page({
      if(this.disposed)return
      const quotes=(status.quotes||[]).map(q=>({symbol:q.symbol,name:q.name,price:u.fmt(q.last),delta:u.pct(q.delta),
        side:u.side(q.delta),spark:u.spark(q.prices.slice(-24)),date:q.date}))
-     this.setData({enabled:status.ready,quotes,day:quotes[0]?.date||'',error:status.reason||''})
-     if(net.profile()&&status.ready){
+     const local=status.local===true&&net.canPreview()
+     if(local){this.scene='';this.next='paper'}
+     this.setData({local,enabled:status.ready,quotes,day:quotes[0]?.date||'',error:status.reason||''})
+     if(net.profile()&&(status.ready||local)){
        let user
        try{user=(await net.request('authMe')).user}
        catch(e){net.clearAccount();this.setData({message:'请重新登录'})}
@@ -32,9 +34,9 @@ Page({
  },
  async signIn(){
    if(this.data.busy)return
-   if(!this.data.enabled||!wx.login)return net.notice(!this.data.enabled?'请先完成微信登录配置':'请在微信小程序中使用一键登录')
+   if(!this.data.local&&(!this.data.enabled||!wx.login))return net.notice(!this.data.enabled?'请先完成微信登录配置':'请在微信小程序中使用一键登录')
    this.setData({busy:true,error:'',message:''})
-   try{await this.afterLogin(await net.signIn())}
+   try{await this.afterLogin(this.data.local?await net.signInLocal():await net.signIn())}
    catch(e){if(!this.disposed)this.setData({error:e.message})}
    finally{if(!this.disposed)this.setData({busy:false})}
  },

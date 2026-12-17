@@ -42,7 +42,7 @@ function header(){
     <button class="asof" data-act="assets" data-value="${warn&&!partial?'log':'pool'}" title="${esc(note)} · 查看数据覆盖"><i class="dot ${warn?'warn':''}"></i><span>${shown?(partial?'部分同步 ':warn?'待核对 ':'日线 ')+shown:'尚未同步'}</span></button>
     <button id="sync" class="btn" data-act="sync" aria-label="更新数据" title="增量同步行情与汇率"></button>
     <div class="header-tools inline">${ib('fly','grid','布局设置','layout','',18)}${ib('fullscreen',document.fullscreenElement?'shrink':'expand','切换全屏','','fullscreen',17)}</div>
-    <button class="account-entry" data-act="fly" data-value="identity" aria-label="我的账户" title="微信账户 ${esc(S.user?.number)}">${icon('person',18)}</button>`;
+    <button class="account-entry ${S.user?.local?'preview-account':''}" data-act="fly" data-value="identity" aria-label="我的账户" title="${S.user?.local?'本地测试账号':'微信账户'} ${esc(S.user?.number)}">${S.user?.local?'测试':icon('person',18)}</button>`;
   syncLabel();
 }
 function syncLabel(){
@@ -224,7 +224,7 @@ function showFly(id,anchor){
     id==='layers'?layerLabels():[...(S.page==='desk'?[['watch','行情栏'],['risk','策略栏']]:[]),['dense','紧凑行距'],['reset','恢复默认布局']];
   const on=k=>id==='filter'?S.filter===k:id==='layers'?S.layers[k]:k==='dense'?S.density==='dense':k!=='reset'&&!S.collapsed[k];
   S.flyout=id;fly.hidden=false;
-  fly.innerHTML=id==='identity'?`<div class="login-identity"><b>微信账户 ${esc(S.user.number)}</b>
+  fly.innerHTML=id==='identity'?`<div class="login-identity"><b>${S.user.local?'本地测试账号':'微信账户'} ${esc(S.user.number)}</b>
     <span>本次登录至 ${esc(new Date(S.user.expires*1000).toLocaleString('zh-CN',{hour12:false}))}</span>
     <span>退出后，已开启的自动交易仍会运行。</span></div>
     ${act('logout','退出登录','退出当前网页','current')}${act('logout','退出所有设备','退出网页和小程序','all')}`:
@@ -241,7 +241,7 @@ async function dispatch(action,v='',target=null){
     case 'close':return closeLayer();
     case 'fly':return showFly(v,target);
     case 'logout':
-      if(v==='all'&&!window.confirm('退出此微信账户在所有设备上的登录？已开启的自动交易会继续运行。'))return;
+      if(v==='all'&&!window.confirm('退出当前账户在所有设备上的登录？已开启的自动交易会继续运行。'))return;
       return rpc('authLogout',{everywhere:v==='all'});
     case 'page':
       if(v==='portfolio'&&target?.closest('#dock'))S.portfolio=S.dock;
@@ -409,7 +409,7 @@ async function bootstrap(packet){
   if(!packet.user||!packet.binding)throw Error('请重新登录');
   if(booted&&S.user?.number!==packet.user.number)return lockScreen();
   closeLogin();S.user=packet.user;
-  if(!booted&&packet.startPage==='paper')S.page='paper';
+  if(!booted&&(packet.startPage==='paper'||S.user.local))S.page='paper';
   accept(packet);
   for(const [key,j] of Object.entries(S.feed.jobs))if(!j.busy)S.jobsDone.set(key,j.id);
   $('#loading').hidden=true;$('#desk').hidden=false;

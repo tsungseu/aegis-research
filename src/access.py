@@ -8,6 +8,7 @@ import threading
 from .desk import Workstation
 from .feeds import get_jobs
 from .identity import exact, identity
+from .local_preview import same_computer
 from .wechat import LoginError, SessionExpired
 
 
@@ -34,7 +35,10 @@ class DesktopAccess:
         state.clear()
         return {"guest": self.auth.info(), "reason": reason}
 
-    def request(self, state, message, peer=""):
+    def request(self, state, message, peer="", headers=None):
+        if self.auth.local and not same_computer(peer, headers):
+            state.clear()
+            raise LoginError("本地测试仅限使用本机 127.0.0.1 地址访问。")
         action = message.get("action", "bootstrap")
         args = message.get("args", {})
         validate(action, args)
@@ -49,7 +53,13 @@ class DesktopAccess:
                 exact(args)
                 self.auth.cancel(state.pop("proof", ""))
                 return self.guest(state)
-            if action == "authPoll":
+            if action == "authLocal":
+                exact(args)
+                token = self.auth.local_login("web", peer=peer)["token"]
+                state.clear()
+                state.update(web=token, binding=secrets.token_urlsafe(16))
+                action, args = "bootstrap", {}
+            elif action == "authPoll":
                 exact(args)
                 result, token = self.auth.poll(state.get("proof", ""))
                 if result not in ("scanned", "waiting"):
@@ -115,7 +125,9 @@ class MobileAccess:
                 self._services[key] = MobileService(lambda: self.auth.spaces.manager(user), feed=self.feed)
             return self._services[key]
 
-    def request(self, action, args, token, peer=""):
+    def request(self, action, args, token, peer="", headers=None):
+        if self.auth.local and not same_computer(peer, headers):
+            raise LoginError("测试账户只允许本机预览使用。")
         validate(action, args)
         if action == "authInfo":
             exact(args)
@@ -123,6 +135,9 @@ class MobileAccess:
         if action == "authWechat":
             exact(args, "code")
             return self.auth.login(args["code"], peer=peer, previous=token)
+        if action == "authLocal":
+            exact(args)
+            return self.auth.local_login("mini", peer=peer, previous=token)
         user = self.auth.verify(token, "mini")
         if action == "authMe":
             exact(args)
@@ -131,6 +146,8 @@ class MobileAccess:
             exact(args, "everywhere")
             return self.auth.logout(token, "mini", args["everywhere"])
         if action in ("authScan", "authConfirm"):
+            if self.auth.local:
+                raise LoginError("本地测试账户不支持微信扫码。")
             if action == "authScan":
                 exact(args, "scene")
                 return self.auth.scan(token, args["scene"])

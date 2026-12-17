@@ -1,4 +1,4 @@
-import {act,icon,ib,esc,fmt,side,pct,spark,segments,empty,C} from './kit.js';
+import {S,act,icon,ib,esc,fmt,side,pct,spark,segments,empty,C} from './kit.js';
 import {usd,price,smallUsd,delta,shares,scopeName,label} from './paperMath.js';
 import {liveEnabled,liveName,modeTabs,liveSettings,livePanel,liveGrant,monitor} from './paperRealtime.js';
 
@@ -30,8 +30,8 @@ export function layout(){
 }
 export function account(d,offline){
   const a=d.account;
-  const status=`<div class="pp-linked ${offline?'warn':''}" title="连接到同一工作区的 Web 和微信共用资金、持仓、成交和策略">
-    <i class="dot"></i>${offline?'等待重新连接':'Web 与微信共用'}</div>`;
+  const status=`<div class="pp-linked ${offline?'warn':''}" title="同一账户的 Web 和小程序共用资金、持仓、成交和策略">
+    <i class="dot"></i>${offline?'等待重新连接':S.user?.local?'本地测试 · 双端共用':'Web 与微信共用'}</div>`;
   const live=liveEnabled(d),paused=live?d.auto.phase!=='live':d.auto?.phase==='waiting';
   const auto=d.auto?.enabled&&!offline?act('paper-tool',icon('bolt',13)+(live?' 盘中 · '+liveName(d.auto):' 自动交易 · '+(paused?'暂缓':'已开')),
     '查看自动交易状态','auto','pp-running '+(paused?'warn':'')):'';
@@ -127,8 +127,8 @@ export function ledgerTab(d,section,events,more,sel){
   if(section==='rules')return `<div class="pp-rules">
     ${a.active?`<div class="pp-totals">${sr('已实现盈亏',delta(a.realized))}${sr('回撤',pct(a.drawdown))}${sr('累计费用',usd(a.fees,4))}
       ${sr('累计滑点',usd(a.slip,4))}${sr('累计分红',usd(a.dividends,4))}</div>`:''}
-    <p>微信账户 <b class="bright">${esc(d.workspace)}</b>。可以在小程序的「我的」或账户明细中核对编号。</p>
-    <p>每个微信账户可领取一次 $1,000 虚拟美元。不可充值、提现、融资或卖空。模拟资金与人民币台账分开记录。</p>
+    <p>${S.user?.local?'本地测试账号':'微信账户'} <b class="bright">${esc(d.workspace)}</b>。可以在小程序的「我的」或账户明细中核对编号。</p>
+    <p>每个账户可领取一次 $1,000 虚拟美元。不可充值、提现、融资或卖空。模拟资金与人民币台账分开记录。</p>
     <p>单边滑点 ${pct(d.slip)}，模拟费用 ${pct(d.fee)}。美股允许 0.001 股，其他市场按交易单位取整。非美元标的按对应汇率折算为美元。</p>
     <p>手动运行策略时可选资金范围。自动交易默认关闭，开启后管理全账户，包含手动持仓。请保持电脑和本地服务运行。两端都可关闭，持仓保留。</p>
     <p>收盘模式按标注日期的收盘价模拟，美股交易日收盘后检查止损。盘中模式按富途 OpenD 实时价模拟，日线选股，交易时段每次有效推送检查止盈止损，按所选分钟周期调仓。绿点标记实时报价，其余仅供参考。</p>
@@ -212,7 +212,7 @@ export function review(r,intent){
         <small>${esc(o.quoteAt||o.day+' 收盘')} ${usd(o.reference,4)}　费用 ${smallUsd(o.fee)}　${esc(o.why)}</small></div>`).join('')}
       ${r.targets.length?`<div class="pp-targets"><b>策略目标</b>${r.targets.map(t=>sr(esc(t.symbol),pct(t.weight,1)+'　'+usd(t.budget))).join('')}</div>`:''}
       ${r.notes.map(note=>`<p class="pp-note">${esc(note)}</p>`).join('')}
-      <p class="pp-note">成交将同步到微信端，仅变更模拟账户。${r.live?'按富途实时价模拟，价格变化需重新预览。':'价格采用标注日期的收盘价。'}已计入模拟费用和滑点。</p>
+      <p class="pp-note">成交将同步到小程序端，仅变更模拟账户。${r.live?'按富途实时价模拟，价格变化需重新预览。':'价格采用标注日期的收盘价。'}已计入模拟费用和滑点。</p>
     </div>
     <div class="pp-review-buttons">${act('paper-cancel','返回修改','','','btn')}
     ${r.orders.length?action('confirm','确认模拟成交'):''}</div></section>`;

@@ -13,7 +13,7 @@ Page({
    const s=net.settings()
    const profile=net.profile()
    if(!profile)return net.loginPage()
-   this.setData({...u.flags(),number:profile.number,fixed:net.fixed,url:s.url,paired:!!s.key,key:'',error:''})
+   this.setData({...u.flags(),number:profile.number,local:!!profile.local,fixed:net.fixed||!!profile.local,url:s.url,paired:!!s.key,key:'',error:''})
    this.load()
  },
  async logout(e){

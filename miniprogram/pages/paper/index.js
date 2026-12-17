@@ -20,7 +20,7 @@ Page({
    this.space=net.app().workspace||0;this.pool=[];this.intent=null;this.selection=null;this.synced=null
    this.setData(start())
   }
-  this.setData(u.flags());this.load()
+  this.setData({...u.flags(),local:!!net.profile()?.local});this.load()
  },
  onHide(){this.epoch++;this.choiceTask=null;this.setData({sending:false});net.stop(this)},
  onUnload(){this.onHide()},

@@ -2,7 +2,7 @@
   <view class="top" style="padding-top:{{top}}px;padding-right:{{gap}}px"><view class="bar" style="height:{{navHeight}}px">
     <view class="tool closebtn" bindtap="back"><image class="icon" src="/assets/back.png"/></view>
     <view class="grow h2">{{title}}</view>
-    <view class="badge">模拟</view>
+    <view class="badge">{{local?'本地测试':'模拟'}}</view>
     <view class="tool" bindtap="reload" wx:if="{{place==='home'}}"><image class="smicon" src="/assets/refresh.png"/></view>
   </view></view>
   <view class="warning" wx:if="{{offline}}">同步中断，正在重连。{{auto.enabled?'后台可能仍在执行，请恢复连接后核对。':'暂时无法核对交易状态。'}}</view>
@@ -28,8 +28,8 @@
     </view>
     <view class="section pad"><view class="h2">模拟交易规则</view>
       <view class="help">支持手动买卖、量化调仓和自动交易。自动交易默认关闭，仅使用模拟资金。</view>
-      <view class="hint">仅供练习，不可充值、转账或提现。使用同一微信账户登录即可跨设备同步。</view>
-      <view class="hint">微信账户 {{workspace}} · 可在 Web「账户规则」核对</view>
+      <view class="hint">仅供练习，不可充值、转账或提现。使用同一账户登录即可双端同步。</view>
+      <view class="hint">{{local?'本地测试账号':'微信账户'}} {{workspace}} · 可在 Web「账户规则」核对</view>
     </view>
   </block>
   <block wx:elif="{{place==='home'&&a.active}}">
@@ -48,7 +48,7 @@
         <view class="action grow sell" data-v="sell" bindtap="choose">卖出</view>
         <view class="action algo" bindtap="strategy"><image src="/assets/signal.png" class="smicon"/>量化策略</view>
       </view>
-      <view class="row gap muted tiny asof"><view class="dot {{offline?'':'ok'}}"></view>{{offline?'等待同步':'Web 与微信共用'}}　·　{{auto.intraday?'富途盘中行情':'美股收盘 '+asof}}</view>
+      <view class="row gap muted tiny asof"><view class="dot {{offline?'':'ok'}}"></view>{{offline?'等待同步':local?'本地双端共用':'Web 与微信共用'}}　·　{{auto.intraday?'富途盘中行情':'美股收盘 '+asof}}</view>
       <view class="between sharedMode" bindtap="strategy"><text>量化策略</text><text class="ink">{{strategy.title}}　·　{{auto.enabled?'全账户自动':scope==='all'?'全账户调仓':'只用现金'}} ›</text></view>
       <view class="between autoEntry" bindtap="automation">
         <view class="row gap"><view class="autoLight {{auto.enabled&&!offline?'active':''}} {{auto.pending||offline?'pending':''}}"></view><text class="ink bold">自动交易</text></view>
@@ -91,12 +91,12 @@
     <view class="section">
       <view class="between slim tap" bindtap="rules"><view class="bold ink">账户明细与规则</view><view class="link small">{{showRules?'收起':'展开'}}</view></view>
       <view class="pad info" wx:if="{{showRules}}">
-        <view class="between"><text>微信账户</text><text class="num">{{workspace}}</text></view>
+        <view class="between"><text>{{local?'本地测试账号':'微信账户'}}</text><text class="num">{{workspace}}</text></view>
         <view class="between"><text>开户赠金</text><text class="num">$1,000.00</text></view>
         <view class="between"><text>已实现盈亏</text><text class="num">{{a.closed}}</text></view>
         <view class="between"><text>累计模拟费用与滑点</text><text class="num">{{a.feesText}}</text></view>
         <view class="between"><text>按已记录高点计算回撤</text><text class="num">{{a.draw}}</text></view>
-        <view class="hint">每个微信账户只能领取一次赠金。不可充值、提现、融资或卖空。单边滑点 0.15%，费用 0.08%，美股最小 0.001 股。默认按收盘价模拟。盘中模式仅使用有效的富途实时价，不向券商发出委托。</view>
+        <view class="hint">每个账户只能领取一次赠金。不可充值、提现、融资或卖空。单边滑点 0.15%，费用 0.08%，美股最小 0.001 股。默认按收盘价模拟。盘中模式仅使用有效的富途实时价，不向券商发出委托。</view>
       </view>
     </view>
     <view class="caption">{{job.message||'跨市场 ETF 和汇率在「我的」更新。各证券按其标注日期估值。'}}</view>
@@ -165,7 +165,7 @@
         <view class="row gap"><view class="autoLight {{auto.enabled&&!offline?'active':''}} {{auto.pending||offline?'pending':''}}"></view>
           <view class="bold ink">{{offline?'待同步':auto.enabled?'已开启 · '+auto.phaseText:'自动交易已关闭'}}</view>
         </view>
-        <view class="muted tiny">Web 与微信共用</view>
+        <view class="muted tiny">{{local?'本地双端共用':'Web 与微信共用'}}</view>
       </view>
       <block wx:if="{{auto.enabled}}">
         <view class="autoTitle ink">{{auto.title}}</view>

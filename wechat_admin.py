@@ -125,7 +125,7 @@ def main():
             print("微信登录已配置。")
             print("小程序版本", client.version, "  HTTPS 域名", client.host or "未填写")
         else:
-            print("微信登录未配置，当前仅提供访客行情。")
+            print("微信登录未配置。普通模式仅提供访客行情。要体验独立测试账户，请运行 start-local.cmd。")
         return
     from src.identity import Identity
     auth = Identity(ROOT, client)
