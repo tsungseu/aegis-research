@@ -1,112 +1,169 @@
-# Aegis Research
+<h1 align="center"><img src="miniprogram/assets/mark.png" width="30" alt=""> Aegis Research</h1>
 
-**0.2.0-beta 本地测试版**　[启动、升级与验收指南](docs/0.2.0-beta.md) · [离线演练](docs/0.2.0-beta.md#用三分钟验证双端联动) · [旧版迁移](docs/0.2.0-beta.md#保留旧账户升级)
+<p align="center">
+  <strong>跨市场股票与 ETF 量化研究终端</strong><br>
+  Web 与微信小程序预览共用一个模拟账户。两端都能看行情、改策略、查成交。
+</p>
 
-Web 从「量化」进入，微信小程序浏览器预览从「模拟 → 限价交易」进入。两端可用同一策略版本、分组和模拟账户。无需微信 AppID 或 OpenD 即可完成内置行情演练。所有成交只写入本机模拟账本。
+<p align="center">
+  <a href="https://github.com/tsungseu/aegis-research/releases/download/v0.2.0-beta/Aegis_Research_0.2.0-beta_win311.zip"><strong>下载 Windows 离线包 · 147.2 MiB</strong></a><br>
+  <a href="https://github.com/tsungseu/aegis-research/releases/tag/v0.2.0-beta">v0.2.0-beta 预发布说明</a>
+  · <a href="docs/0.2.0-beta.md">使用指南</a>
+  · <a href="docs/0.2.0-beta.md#保留旧账户升级">旧版升级</a>
+</p>
 
-**没有微信 AppID 时**　双击 [start-local.cmd](start-local.cmd)，在 [Web 工作台](http://127.0.0.1:8501/?page=paper) 和 [小程序浏览器预览](http://127.0.0.1:8765/?page=paper) 分别点「本地测试登录」。两端共用一个独立的 1,000 美元模拟账户。本机使用者都可进入，不能用于存放个人资料。[本地测试指南](docs/本地测试账号.md)
+<p align="center">
+  <a href="docs/screenshots/v0.2.0-beta/web-watch.png"><img src="docs/screenshots/v0.2.0-beta/web-watch.png" width="76%" alt="Web 自选行情，QQQ 日线、均线、吊灯止损与 ETF 轮动信号"></a>
+  <a href="docs/screenshots/v0.2.0-beta/mini-watch.png"><img src="docs/screenshots/v0.2.0-beta/mini-watch.png" width="22%" alt="微信小程序浏览器预览，同一只 QQQ 的日线、成交量与模拟下单入口"></a>
+</p>
 
-**首次使用**　[微信账户与部署](docs/微信账户与部署.md) · [小程序使用说明](docs/微信小程序.md) · [接口](docs/小程序接口.md) · [登录与同步验收](docs/微信登录验收.md)
+<p align="center"><sub>Web 与小程序预览中的 QQQ 日线 · 点击查看原图</sub></p>
 
-**微信账户**　双击 `start-both.cmd` 打开 [Web 工作台](http://127.0.0.1:8501/?page=paper) 和 [微信页面预览](http://127.0.0.1:8765/)。未接入微信时只能查看公开行情。部署人员使用 `setup-wechat.cmd` 配置正式凭据并导出小程序。用户在小程序点「微信一键登录」，在电脑用同一微信扫码并确认。每个账户只能领取一次 1,000 美元模拟资金，资金、持仓、流水、策略、自选与星标跨端同步。[模拟交易指南](docs/模拟交易.md)
+## 安装与登录
 
-**盘中自动交易**　进入「模拟 → 自动交易 → 盘中实时」。检查富途 OpenD 连接，选择策略、调仓间隔和止盈止损参数。电脑端按有效报价检查风险，可按 5、15 或 30 分钟调仓。请保持电脑服务和已登录的 OpenD 运行。[盘中设置与限制](docs/盘中自动交易.md)　·　[原有收盘调仓](docs/模拟交易.md#自动交易)
+请先在 **Windows x64** 上安装 **64 位 Python 3.11**。本地演练无需微信 AppID、券商账户或富途 OpenD。全部交易使用虚拟资金，不向券商发单。
 
-![Web 模拟盘中监控与风控价格线，离线报价回放](docs/wechat/live-web-monitor.png)
+1. [下载 Windows 离线包](https://github.com/tsungseu/aegis-research/releases/download/v0.2.0-beta/Aegis_Research_0.2.0-beta_win311.zip)，完整解压到本机短路径，例如 `D:\Aegis`。离线包内含 64 个依赖文件，GitHub 自动生成的源码包不含这些文件。
+2. 双击 **`start-local.cmd`**，保持命令窗口打开。首次启动会创建 `.venv`、安装依赖并启动两个页面。
+3. 在 [Web 工作台](http://127.0.0.1:8501/?page=paper) 和 [小程序预览](http://127.0.0.1:8765/?page=paper) 分别点 **本地测试登录**。任选一端点 **领取 $1,000 并开通**。同一账户只入账一次，持仓、流水、自选分组和策略版本两端同步。
+4. Web 点左栏 **量化**，小程序预览点 **模拟 → 限价交易**。两端都可以进入策略工坊、历史回测和行情演练。
 
-图中使用隔离账户与测试报价。自动交易默认关闭，授权后管理整个模拟账户，包含手动持仓。两端都能关闭，关闭不清仓。退出登录不会自动暂停策略。Web 与网关必须使用**同一份服务端数据目录**。
+本地测试账户对这台电脑的使用者开放。请勿录入私人资料或将测试服务暴露到公网。已有账户请先阅读[保留旧账户升级](docs/0.2.0-beta.md#保留旧账户升级)，避免直接覆盖旧目录。
 
-首次部署前请阅读[微信接入与旧账本绑定](docs/微信账户与部署.md)。旧版本的个人数据不会分配给第一个登录者。需要保留旧账户时，请在新账户领取赠金和编辑自选之前，按说明由管理员离线绑定。
+<details>
+<summary>校验安装包与更换启动端口</summary>
 
-Aegis Research 是在本机运行的中文 ETF 行情、轮动研究和组合管理工作台。支持全球挂牌 ETF 检索、分组自选、多股同列和人民币策略测算。日线按实际可得日期展示。应用不登录券商，也不会发单。
+下载文件名为 `Aegis_Research_0.2.0-beta_win311.zip`。在下载目录运行以下命令，比对 SHA-256。
 
-![Aegis Research 自选行情](docs/screenshots/01_desk.png)
+```powershell
+Get-FileHash .\Aegis_Research_0.2.0-beta_win311.zip -Algorithm SHA256
+```
 
-[全球 ETF 检索与 29 个市场代码](docs/全球ETF.md) · [验收记录与截图](docs/验收记录.md) · [新用户默认标的池](config/universe.default.yaml)
+```text
+2232439723c6cd69915af5b5eb9383e797439824101412924c9212c4b341fb40
+```
 
-## 第一次添加 ETF
+在解压后的项目根目录执行 `.\start-local.cmd`。若默认端口被占用，改用以下命令，并按窗口显示的地址访问两端。
 
-点击顶部 **＋ 全球 ETF**，输入 `1306.T`、`VFV.TO` 或 `纳指`。本地会立即过滤，按回车在线搜索。点击候选行核验基金身份和行情，确认名称及分组后选 **加入自选**。系统仅下载所需日线和汇率。想参与选股时，再从报价详情点 **纳入轮动池**，核对同源组及交易单位并保存。
+```powershell
+.\start-local.cmd --web-port 18501 --mini-port 18765
+```
 
-![多股同列](docs/screenshots/14_multi.png)
+按 `Ctrl+C` 停止服务。遇到登录或环境配置问题时，参阅[本地测试账号指南](docs/本地测试账号.md)。
 
-## 启动
+</details>
 
-同时使用两端请运行 `start-both.cmd` 并保留终端窗口。仅使用桌面版可双击 `start.cmd`，或在项目根目录打开 PowerShell 运行以下命令。
+## 第一笔演练交易
 
-~~~powershell
-.\start.cmd
-~~~
+打开 **行情演练**，选择 **触价分笔 · 断线与止损**，点 **启动离线演练**。另一端打开同一页即可跟随。场景自带独立的 1,000 美元示例资金，操作不会改动日常模拟账户。
 
-脚本会切换到工程目录，按需创建 `.venv`，检查依赖并启动 [本地应用](http://localhost:8501)。保持命令窗口开启，按 Ctrl+C 可停止服务。若端口被占用，以命令窗口显示的网址为准。
+1. **在 Web 挂单。** 选择 QQQ，限价 50 美元，数量 4 股。点「预览买入」，确认演练买入后冻结 200.16 美元，可用 799.84 美元。
+2. **在小程序预览点「单步」。** 其中 2 股按含滑点价 49.90 美元成交，余下 2 股继续冻结 100.08 美元。
+3. **在任一端撤单。** 到「演练委托」点「撤余量」。账户保留已成交的 2 股，可用余额回到 **900.120160 美元**。
 
-- 推荐使用 64 位 Python 3.11。源码压缩包不含虚拟环境、个人持仓、汇率或市场缓存。首次安装与首次同步通常需要联网。Windows 深层目录请优先用 `start.cmd`，脚本会处理安装路径长度，无需修改系统设置。
-- 空数仓启动后，点击右上角「更新数据」。在「数据 → 同步日志」确认 12 只 ETF 和 2 组汇率的同步结果。单个数据源失败时可再次更新。
-- 升级前请停止服务并备份整个 `data/` 与 `config/`。身份库和各用户账本应成套备份与恢复。
-- 本机文件包含明文持仓和模拟流水，请限制操作系统访问权限。正式网关必须通过 HTTPS 和 WSS 访问。不要公开整个工程目录。
+<details>
+<summary>查看同一笔委托部分成交时的双端截图</summary>
 
-若希望手动管理环境，可在工程根目录执行以下 PowerShell 命令。Windows Python 3.11 的验收环境还提供 [完整依赖版本](requirements-win-py311.txt)。
+<p align="center">
+  <a href="docs/screenshots/v0.2.0-beta/web-replay.png"><img src="docs/screenshots/v0.2.0-beta/web-replay.png" width="76%" alt="Web 行情演练，QQQ 委托 4 股、成交 2 股，剩余 2 股可撤销"></a>
+  <a href="docs/screenshots/v0.2.0-beta/mini-replay.png"><img src="docs/screenshots/v0.2.0-beta/mini-replay.png" width="22%" alt="小程序预览同步显示冻结 100.08 美元及可用资金 800.040160 美元"></a>
+</p>
 
-~~~powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-mobile.txt
-.\.venv\Scripts\python.exe -m streamlit run app.py
-~~~
+</details>
 
-## 日常使用
+接着点 **开启持仓保护**，逐步推进断线、下穿与反弹事件。打开成交详情，查看触发止损的价格、时间和退出原因。[查看演练与历史回放指南](docs/0.2.0-beta.md#用三分钟验证双端联动)
 
-| 入口 | 常用操作 |
+## v0.2.0-beta 功能导览
+
+<table>
+  <thead><tr><th width="112">工作区</th><th align="left">可以做什么</th></tr></thead>
+  <tbody>
+    <tr><td>行情交易</td><td>管理自选和星标，设置价格提醒。支持分时、1 / 3 / 5 / 15 / 30 / 60 分钟 K 线、日线和四图同列。</td></tr>
+    <tr><td>委托成交</td><td>模拟买卖股票和 ETF，支持美股碎股、当日限价单、部分成交与跨端撤单。核对冻结资金、持仓成本、费用和汇兑损益。</td></tr>
+    <tr><td>策略工坊</td><td>编辑筛选条件、排序、配仓和风控，保存草稿并比较版本。每条策略可使用固定名单或跟随自选组。</td></tr>
+    <tr><td>历史回测</td><td>比较四个模板的日线表现，或为自选标的做跨日分钟回测。查看净值、基准、回撤、月度收益和逐笔成交。</td></tr>
+    <tr><td>决策复盘</td><td>按轮次查看所有候选，核对入选、落选、未成交或风控退出的原因，追溯关联委托。</td></tr>
+    <tr><td>行情演练</td><td>模拟触价分笔和组合急跌，或载入真实历史。两端可暂停、单步、加速和重开，旧场景保留为只读。</td></tr>
+    <tr><td>行情数据</td><td>补齐日线、分钟线和汇率，导入 CSV 或 Parquet。检查时区、重复记录和交易日缺口，追踪数据版本。</td></tr>
+  </tbody>
+</table>
+
+### 试算策略，再决定是否自动执行
+
+在「策略工坊」选择 **股基各半、强势个股、美股 ETF 轮动、跨市场 ETF 轮动** 中的任一模板。下图给「美股 ETF 轮动」加了一条条件，要求 20 日收益率大于 0。点 **试算候选** 后，示例中的 20 只 ETF 有 2 只入选。两端都能核对目标权重、费用和滑点。试算不会下单。
+
+<p align="center">
+  <a href="docs/screenshots/v0.2.0-beta/web-strategy.png"><img src="docs/screenshots/v0.2.0-beta/web-strategy.png" width="76%" alt="Web 策略工坊，编辑 ETF 动量轮动的候选名单、买入条件、排序与配仓"></a>
+  <a href="docs/screenshots/v0.2.0-beta/mini-strategy.png"><img src="docs/screenshots/v0.2.0-beta/mini-strategy.png" width="22%" alt="小程序策略试算，同一条件下 20 只候选中有 2 只入选"></a>
+</p>
+
+**自动交易默认关闭。** 保存草稿或发布版本后，还需单独预览授权影响并确认启用。两端都能停止自动交易，关闭后保留持仓和手动委托。退出登录不会停机，断线时以重连后的服务端回执为准。
+
+- **调仓周期**可选每 1、5 或 20 个交易日收盘后执行，也可在盘中每 5、15 或 30 分钟执行。止盈止损独立于调仓周期检查。
+- **手动委托与策略冲突时**，风控优先允许强退时撤销冲突余单，手动优先只处理未冻结的数量，量化完全接管可撤销冲突余量后重新计算。启用前请确认授权范围，原有手动持仓也可能受策略管理。
+
+### 微信小程序预览
+
+从左到右依次是模拟账户、调仓风控和连续分钟回测。截图来自本机浏览器中的小程序预览，使用隔离测试账户。微信真机登录、富途实际行情权限和云端常驻仍待联调。
+
+<p align="center">
+  <a href="docs/screenshots/v0.2.0-beta/mini-account.png"><img src="docs/screenshots/v0.2.0-beta/mini-account.png" width="32%" alt="微信小程序预览，领取后的 1,000 美元模拟账户"></a>
+  <a href="docs/screenshots/v0.2.0-beta/mini-risk.png"><img src="docs/screenshots/v0.2.0-beta/mini-risk.png" width="32%" alt="微信小程序预览，编辑排名、配仓上限与 ATR 吊灯参数"></a>
+  <a href="docs/screenshots/v0.2.0-beta/mini-backtest.png"><img src="docs/screenshots/v0.2.0-beta/mini-backtest.png" width="32%" alt="微信小程序预览，连续分钟回测的净值、回撤及交易费用"></a>
+</p>
+
+## 行情来源与回测
+
+| 当前条件 | 可用功能 |
 | --- | --- |
-| 自选 | 从代码、报价条或信号行切换行情。右侧在报价详情和策略监控间切换。文件夹管理多组自选，四格按钮按当前分组显示多股同列。 |
-| 市场 | 浏览中文快捷索引，按交易所、代码和名称查找已有或新增 ETF。点选后核验报价单位、身份与日线。 |
-| 行情图表 | 切换日、周、月 K 线或收盘曲线。点币种同步切换自选、报价条、详情与本地 K 线的计价方式。可开关均线、止损线和成交量，用直尺测量区间，保存图表。历年对比、概率锥、TradingView 共用中间窗口。 |
-| 组合 | 「编辑台账」录入份额、人民币成本和可用现金。先预览调仓，再保存台账。可查看持仓、调仓计划、配置偏离、分组敞口与 60 日收益相关性。空账户可用参考资金试算。 |
-| 模拟 | 一次领取虚拟本金。手动买卖和单次调仓先预览再确认。「自动交易」可授权盘中实时或收盘调仓。 |
-| 研究 | 选择日期、每周或每月调仓，勾选「同时比较周频与月频」。点击收益热力图查看当月每日持仓。点调仓或风控记录可定位净值曲线。 |
-| 数据 | 添加、移除标的，查看行情覆盖、人民币收盘价和同步日志。手动录入美港沪深标的后需要同步。移出标的池会保留历史文件，持仓中的证券不能直接移除。 |
-| 参数 | 侧栏修改 14 项策略参数。点击参考资金或回撤可核对临时持仓。研究页的参数副本只影响本页回测。 |
+| 本地离线 | 内置行情演练、随包美股日线、三种美股模板回测。 |
+| 联网或自行导入 | 补齐境内及香港 ETF 和汇率后，可比较四个模板。免费数据源的历史窗口和请求频率有限。 |
+| 已登录富途 OpenD 并取得相应权限 | 实时行情、五档盘口、逐笔成交、日常限价撮合和盘中自动交易。缺少权限时显示未连接或不可用。 |
 
-`Ctrl K` 或 `/` 搜索标的，方向键 ↑ ↓ 切换标的，`Alt 1`、`Alt 2`、`Alt 3`、`Alt 4` 切换工作区。`Esc` 关闭弹窗、结束测量或退出放大，`?` 打开帮助。拖动图表下方分界线调整表格高度，双击恢复默认。分组、观察名单和星标跟随账户同步，浏览器只保存布局等展示偏好。
+想用真实历史数据回测，可以在「行情数据」点 **准备真实样本**。完成后到「历史回测」点 **填入真实分钟样本 → 检查覆盖 → 运行回测**。示例使用 AAPL、QQQ 和 510300.SH，实际区间按可用的共同交易日确定。点 **回放本段** 可检查信号与成交顺序。
 
-## 台账和调仓
+<details>
+<summary>查看 Web 连续分钟回测与数据限制</summary>
 
-- 「保存台账」将代码、份额、成本与人民币可用现金一起同步。重复代码按份额加权合并，零持仓不保存，成本为零的行不计浮盈。提交校验版本，防止旧窗口覆盖新记录。参考资金、回撤、临时持仓和手动溢价仅在本次会话有效。
-- 轮动信号默认读取实际持仓，临时指定持仓用于换仓缓冲和强平判断。组合的调仓计划始终按台账加可用现金计算。实际账户回撤需手动核对，冷静期在历史回测中自动执行。
-- 计划先卖后买。普通调仓免调门槛为总资产 1% 与 500 元中的较高者。强制退出优先处理。中国内地 ETF 向下取 100 份的整数倍，境外基金默认按 1 份估算或使用录入的每手单位。请核对上市市场的整手、零股和费用。
-- 表中卖出份数带负号，CSV 中份数为绝对值，方向由「操作」列区分。清单未扣滑点、税费、汇兑成本和交收影响。缺少持仓或目标标的价格时暂停出单。空仓试算不会改写台账。
+![Web 连续分钟回测，两个策略的费用、净值、回撤与逐笔成交明细](docs/screenshots/v0.2.0-beta/web-backtest.png)
 
-## 策略和数据口径
+示例包含两个交易日、2,036 根分钟线。短区间年化波动很大。使用当前名单回看会产生幸存者偏差。缺少历史 QDII 溢价时禁止相应增持，无法还原缺失时点的强平，相关结果会标出比较限制。
 
-- 默认以 25 个有效收盘价做对数回归，得分为 `expm1(斜率 × 252) × R²`。已有持仓的正得分按 10% 缓冲参与排序。同源分组最多入选一个标的。
-- 买入要求正动量、站上 MA20、未触发吊灯止损。非调仓日检查连续两个真实交易日破均线，或收盘价低于 `20 日最高价 − 2.5 × ATR14`。周、月图保留期末日频指标。切换原币后图表按当地价格重算，策略不受影响。
-- 默认最多选 2 只，按 20 日年化波动率倒数分配，波动率下限 5%。单只风险资产上限 50%，剩余权重转入 `511360.SH`。回撤达到 8% 时风险仓位减半，达到 12% 时退出风险资产。回测清仓后持有防御资产满 20 个合并交易日，期满收盘重置风控高点并重新评估。全程回撤始终保留历史最高净值，可能超过 12%。
-- 场内溢价为 `最新价 / IOPV − 1`。严格大于 2% 拦截新买和加仓，已持仓且严格大于 5.5% 强制退出。估值缺失时显示「待核验」，暂停对应基金的买入。手动输入 `2.35` 表示 2.35%，清空恢复自动报价。报价可能延迟、缺失或受上游限流。
-- yfinance 读取默认美股、港股与 `CNY=X`、`HKDCNY=X`。境内 ETF 使用 AKShare 等来源。新增品种按 Yahoo Finance 返回的原始报价单位归一并动态增加汇率，直接汇率缺少历史时按同一日期的美元汇率交叉计算。原币行情和汇率保存在 Parquet，DuckDB 通过 POSIX 格式的路径读取。增量更新覆盖最近 7 个自然日，复权基准变化时重拉历史。
-- 估值使用各市场交易日并集，沿用最近可得收盘和当日可得汇率。指标只使用各市场真实交易日。第一笔汇率之前不回填未来价格。默认美元或港币整组汇率不可用时临时用 7.20 或 0.92，数据中心显示警告。其余币种缺汇率时暂停估值。自选观察的独有交易日不进入轮动、冷静期或回测。
-- 回测取每周或每月最后一个实际交易日，包含样本末尾的未完整周期。按上一收盘持仓结算收益，再以当日收盘信号调整仓位。换手为权重变化绝对值之和的一半，按默认 0.08% 双边费率扣费。合并日历未模拟交易所之间的执行时差。历史回测不引入当天的实时溢价。
-- 概率锥按最近至多 252 个收盘价估计对数收益分布，随机种子 42，1,000 条路径，支持 21、63、126 个工作日。输出 P10、P25、P50、P75、P90。研究与模拟结果不构成投资建议或收益承诺。
+</details>
 
-## 本地与外部图表
+要添加全球 ETF，在 Web 顶部点 **＋ 全球 ETF**，输入 `1306.T`、`VFV.TO` 或「纳指」，核验市场和计价单位后加入自选。人民币组合台账与美元模拟账户分开记账。[全球 ETF 检索与市场代码](docs/全球ETF.md) · [Web 工作台、轮动公式与快捷键](docs/Web工作台.md)
 
-本地 K 线使用 [TradingView Lightweight Charts™](https://www.tradingview.com/)，其他统计图表使用 Plotly。图表脚本和许可证随项目放在 `src/web/vendor/`。登录成功后，K 线、信号、持仓估值、历年对比、概率锥和回测可复用服务端缓存。首次登录和扫码依赖微信服务。
+## 使用文档与开发
 
-TradingView 高级图表与实时 IOPV 需要联网。实测 `NASDAQ:QQQ` 可嵌入，`NASDAQ:NDX` 的第三方嵌入受限。选 NDX 时显示本地缓存的 Yahoo Finance `^NDX` 实际指数日线，并保留 TradingView 原站入口。指数按点位显示，独立缓存于 `data/indices/NDX.parquet`，不参与 ETF 配仓。参见 [TradingView 行情说明](https://www.tradingview.com/widget-docs/faq/data/)。
+| 用途 | 文档 |
+| --- | --- |
+| 安装、升级与恢复 | [本地测试账号](docs/本地测试账号.md) · [升级与账本恢复](docs/0.2.0-beta.md#保留旧账户升级) · [行情导入与研究](docs/0.2.0-beta.md#历史数据与研究) |
+| 模拟与自动交易 | [模拟交易](docs/模拟交易.md) · [授权与冲突模式](docs/0.2.0-beta.md#日常交易与自动授权) · [富途 OpenD 盘中设置](docs/盘中自动交易.md) |
+| 微信接入 | [小程序说明](docs/微信小程序.md) · [微信账户与部署](docs/微信账户与部署.md) · [小程序接口](docs/小程序接口.md) · [登录与同步验收](docs/微信登录验收.md) |
 
-## 开发和验证
+<details>
+<summary>从源码运行与复测</summary>
 
-`app.py` 负责 Streamlit 会话和本地组件，`src/desk.py` 连接 Python 计算与工作区，`src/feeds.py` 管理后台同步。`src/markets.py` 和 `src/listing.py` 负责市场与 ETF 核验，`src/data_manager.py` 负责存储和校验，`src/strategy_engine.py` 负责计算，`src/charts.py` 与 `src/ui.py` 生成图形及样式。前端为原生 JS 模块，无需 Node 构建步骤。
+在 Windows x64 上准备 64 位 Python 3.11。源码首次安装需要联网。要复现本版，请检出 `v0.2.0-beta` 标签。日常使用无需安装 Node.js。
 
-~~~powershell
-.\.venv\Scripts\python.exe -W error -m unittest discover -s tests -v
-.\.venv\Scripts\python.exe -m tests.verify_market
-~~~
+```powershell
+git clone --branch v0.2.0-beta --depth 1 https://github.com/tsungseu/aegis-research.git
+Set-Location -LiteralPath .\aegis-research
+.\start-local.cmd --no-browser --check
+.\start-local.cmd
+```
 
-第二条命令要求已有完整行情。加 `--update` 会先联网增量同步。另可运行 `.\.venv\Scripts\python.exe -m tests.verify_global` 在临时目录联网验证 34 只样本，或在命令后指定若干代码。可选的前端回归检查使用 Node 22 以上版本。浏览器检查另需 Playwright 和本机 Edge 或 Chromium，并保持应用运行。
+Web 入口是 [app.py](app.py)，小程序预览和接口由 [mobile_gateway.py](mobile_gateway.py) 提供。修改[双端共享逻辑](miniprogram/utils/workbench.js)或小程序页面后，使用 Node.js 20 以上版本重建预览。关闭运行中的服务后，在项目根目录执行以下命令。
 
-~~~powershell
-node --test tests/test_bars.mjs tests/test_miniprogram.cjs tests/test_paper_math.mjs
-node tests/browser_smoke.cjs
-node tests/mobile_ui.cjs
-~~~
+```powershell
+.\.venv\Scripts\python.exe -W error -m unittest discover -s tests -p "test_*.py" -v
+npm install
+npm run build
+npm test
+```
 
-上述浏览器命令只检查未登录状态。包括扫码、交易和多用户隔离的临时服务测试见[微信登录验收](docs/微信登录验收.md)。
+本版在 Windows 本机通过 17 项验收、227 项 Python 测试和 28 项前端测试。双端浏览器联测使用临时账户和 Edge，真实历史用例需要提前准备数据。[完整复测命令](docs/0.2.0-beta.md#开发验证) · [依赖版本](requirements-win-py311.txt) · [新用户默认标的池](config/universe.default.yaml)
+
+</details>
+
+本项目仅用于研究和模拟。历史表现、回测结果和概率区间均不构成投资建议或收益承诺。
