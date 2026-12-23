@@ -12,6 +12,7 @@ const start=()=>({place:'home',title:title.home,busy:true,sending:false,error:''
   ...rt.defaults({}),probed:'',probing:false,linkOK:false,minutesList:[5,15,30],riskFields:rt.fields,
   scope:'cash',review:{},last:'',showRules:false,total:0,target:'',canFind:false,remaining:false})
 Page({
+ lab(e){const tab=e.currentTarget.dataset.tab||'orders';wx.navigateTo({url:'/pages/lab/index?tab='+tab})},
  data:{...u.flags(),...start()},
  onLoad(o){this.startSymbol=String(o.symbol||'');this.startMode=String(o.mode||'');this.epoch=0;this.pool=[];this.openAt=null},
  onShow(){
@@ -145,7 +146,7 @@ Page({
     if(JSON.stringify(d.refresh)!==JSON.stringify(this.data.job))this.setData({job:d.refresh})
    }catch(e){if(!this._hidden&&id===this.epoch&&!this.data.offline)this.setData({offline:true})}
    finally{if(id===this.epoch)this.watch()}
-  },this.data.offline?4500:this.data.auto.intraday?1250:2200)
+  },this.data.offline?3000:1050)
  },
  subscribe(){
   const {place,auto,q}=this.data

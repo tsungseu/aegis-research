@@ -50,7 +50,9 @@ def status(db):
     a = _state(db)
     public = {k: a.get(k) for k in ("enabled", "mode", "interval", "phase", "message",
               "lastDay", "rebalanceDay", "operator", "updated", "remaining", "history")}
-    public["title"] = MODES.get(a["mode"], "")
+    public["title"] = a.get("title") or MODES.get(a["mode"], "")
+    public.update(policy=a.get("policy","manual_first"),epoch=a.get("epoch",0),choice=a.get("choice"),
+                  strategyId=a.get("strategyId",a["mode"]),version=a.get("version",0),poolId=a.get("poolId"))
     public.update(execution=a.get("execution","close"), protection=a.get("protection",DEFAULT_PROTECTION),
                   minutes=a.get("minutes",15))
     if is_live(a):
@@ -113,7 +115,8 @@ def configure(dm, quotes, args, origin, premiums=None):
                 raise ValueError("账户、策略或行情已更新，请刷新后重新确认开启")
             choice = sync.selection(account)
             set_selection(account, mode, choice["scope"], choice["version"])
-            a.update(mode=mode, phase="ready", rebalanceDay="", remaining=None,
+            a.update(mode=mode, phase="ready", rebalanceDay="", remaining=None,policy="manual_first",
+                     title=MODES[mode],version=0,strategyId=mode,choice=None,poolId=None,
                      execution="live" if live else "close", settings=_settings(dm, mode))
             handled = a.get("lastDay", "") >= eligible_day()
             msg = "本交易日已检查，等待下一收盘" if handled else "等待核对最新收盘行情"
@@ -127,8 +130,8 @@ def configure(dm, quotes, args, origin, premiums=None):
                 _event(a, "开启自动交易", msg, origin=origin,
                        notes=[MODES[mode], f"每 {interval} 个交易日调仓，全账户每日风控"])
         elif a["enabled"]:
-            a.update(phase="off", remaining=None)
-            _event(a, "关闭自动交易", "已停止自动下单，保留现有持仓", origin=origin)
+            from .auto_grants import stop
+            return {"auto":stop(db,account,a,origin)["auto"]}
         else:
             return {"auto": status(db)}
         account["autoEpoch"] = account.get("autoEpoch", 0) + 1
@@ -170,11 +173,15 @@ def _acquire(dm, day):
         account = sync.account(db)
         if not account:
             return None
+        doc=None
+        if a.get("choice"):
+            from .strategy_catalog import resolve
+            doc=resolve(db,dm,a["choice"])
         a.update(owner=uuid4().hex, until=time.time()+LEASE, phase="checking",
                  message="正在核对收盘行情和持仓", updated=stamp(), retry=0)
         sync.put(db, KEY, a)
         return dict(owner=a["owner"], epoch=a["epoch"], day=day, mode=a["mode"],
-                    settings=a.get("settings"), holdings=list(account["holdings"]))
+                    settings=a.get("settings"), holdings=list(account["holdings"]),doc=doc)
 
 
 def _owns(a, job):
@@ -197,7 +204,7 @@ def _wait(dm, job, message, delay=RETRY):
         return status(db)
 
 
-def _check_us(frame, day, mode, options):
+def _check_us(frame, day, mode, options,doc=None):
     dates = frame.date
     if dates.empty or dates.max() > pd.Timestamp(day):
         raise Waiting("日线含未结束的交易日，暂停本批次")
@@ -205,6 +212,19 @@ def _check_us(frame, day, mode, options):
     if "SPY" not in today:
         raise Waiting("尚无该日的美股收盘确认，休市或数据延迟时不下单")
     required = {"SPY"}
+    if doc:
+        from .market_clock import market
+        from .strategy_model import warmup
+        members=set(doc["pool"]["members"])
+        needed={s for s in members if market(s)=="US" and not (mode in ("etf","global") and s in GROUPS)
+                and not (mode=="stocks" and s in FUNDS)}
+        if needed-today:
+            raise Waiting(sorted(needed-today)[0]+" 缺少对应收盘价，等待更新")
+        sizes=frame[frame.symbol.isin(needed)].groupby("symbol").size()
+        for s,n in sizes.items():
+            if n<warmup(doc["rules"],"stock" if s in GROUPS else "etf"):
+                raise Waiting(s+" 预热窗口不足，等待更新")
+        required.update(needed)
     if mode in ("stocks", "mixed"):
         required.update(GROUPS)
     if mode in ("etf", "mixed"):
@@ -217,6 +237,8 @@ def _check_us(frame, day, mode, options):
     # A one-row download may count as today's close, but cannot supply momentum
     # or a stop. Never interpret missing lookbacks as an all-cash signal.
     sizes = bars.groupby("symbol",sort=False).size()
+    if doc:
+        return
     if mode in ("stocks", "mixed"):
         stocks = sizes[sizes.index.isin(GROUPS)]
         if len(stocks) < 125 or stocks.min() < 61:
@@ -229,6 +251,9 @@ def _check_us(frame, day, mode, options):
 
 
 def _local_symbols(dm, job):
+    if job.get("doc"):
+        chosen=set(job["doc"]["pool"]["members"] if job["mode"]=="global" else [])|set(job["holdings"])
+        return [x for x in dm.all_assets if x["symbol"] in chosen and x["market"]!="US"]
     universe = dm.cfg["universe"] + [dm.cfg["defensive_asset"]]
     return [a for a in dm.all_assets if (job["mode"] == "global" and a in universe)
             or (a["symbol"] in job["holdings"] and a["market"] != "US")]
@@ -266,7 +291,7 @@ def _prepare(dm, quotes, job, refresh):
         return
     marks, frame, rates = quotes.book(dm)
     try:
-        _check_us(frame, job["day"], job["mode"], dm.cfg["strategy"])
+        _check_us(frame, job["day"], job["mode"], dm.cfg["strategy"],job.get("doc"))
         if any(s not in marks or (marks[s]["market"] == "US" and marks[s]["day"] < job["day"])
                for s in job["holdings"]):
             raise Waiting("持仓行情待更新")
@@ -288,7 +313,7 @@ def _prepare(dm, quotes, job, refresh):
                 return
             time.sleep(.8)
         _, frame, rates = quotes.book(dm)
-        _check_us(frame, job["day"], job["mode"], dm.cfg["strategy"])
+        _check_us(frame, job["day"], job["mode"], dm.cfg["strategy"],job.get("doc"))
     if not _local_symbols(dm, job) or not _current(dm, job):
         return
     try:
@@ -335,7 +360,7 @@ def _commit(dm, quotes, job, now):
         if dm.config_path.stat().st_mtime_ns != job["configTime"]:
             raise Waiting("配置已更新，等待重新核对")
         marks, frame, rates = quotes.book(dm)
-        _check_us(frame, day, a["mode"], dm.cfg["strategy"])
+        _check_us(frame, day, a["mode"], dm.cfg["strategy"],job.get("doc"))
         _check_local(dm, job, rates)
         for s, holding in account["holdings"].items():
             if s not in marks or marks[s]["day"] != day or holding["quote"]["day"] > day:
@@ -343,7 +368,16 @@ def _commit(dm, quotes, job, now):
         observe(db, account, marks, frame, dm.cfg["strategy"])
         rotate, remaining = _schedule(a, account, marks, frame, dm)
         intent = {"mode": a["mode"], "scope": "all"}
-        quote, updated = plan(dm, account, marks, frame, sync.premiums(db), intent, risk_only=not rotate)
+        if job.get("doc") or account.get("holds"):
+            from .strategy_model import batch
+            from .strategy_catalog import resolve
+            doc=job.get("doc") or resolve(db,dm,{"template":a["mode"]})
+            quote,updated=batch(dm,doc,account,marks,frame,rates,sync.premiums(db),db=db,
+                policy=a.get("policy","manual_first"),risk_only=not rotate,slot="close:"+day)
+            a["poolId"]=doc["pool"]["poolId"]
+            rotate=rotate and not quote["riskOnly"]
+        else:
+            quote, updated = plan(dm, account, marks, frame, sync.premiums(db), intent, risk_only=not rotate)
         if any(order["day"] != day for order in quote["orders"]):
             raise Waiting("成交日与信号日不一致，暂停整批交易")
         if current_key != dm.fingerprint() or not _owns(a, job):
@@ -351,11 +385,15 @@ def _commit(dm, quotes, job, now):
         label = "策略调仓" if rotate else "日常风控"
         if quote["orders"]:
             commit_batch(db, dm, marks, frame, quote, updated, intent, "自动交易",
-                         automatic=dict(signalDay=day, trigger=label, interval=a["interval"]))
+                         automatic=dict(signalDay=day, trigger=label, interval=a["interval"],
+                                        strategyId=a.get("strategyId",a["mode"]),strategyVersion=a.get("version",0),
+                                        epoch=a["epoch"]))
             message = f"买入 {quote['buys']} 笔 · 卖出 {quote['sells']} 笔"
         else:
             # Cooldown and reset transitions must survive even on days with no fills.
-            if account["risk"] != updated["risk"]:
+            from .decision_log import persist_batch
+            persist_batch(db,dm,updated,quote,intent,dict(signalDay=day,trigger=label),marks,frame)
+            if account != updated:
                 updated["revision"] += 1
                 save(db, updated)
             message = "无需调仓" if rotate else "未触发止损或减仓"

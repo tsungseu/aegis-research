@@ -111,7 +111,8 @@ function draw(c,w,h,model){
   const rt=kind==='rt',rows=rt?points:bars
   if(!rows.length)return null
   const colors=color(red),{line,label,trace}=tools(c)
-  const top=10,bottom=Math.round(h*.685),volTop=bottom+12,volBase=h-21
+  const compact=w<225&&!rt
+  const top=compact?17:10,bottom=Math.round(h*.685),volTop=bottom+(compact?3:12),volBase=h-21
   const right=w-9,left=9,ph=bottom-top,pw=right-left
   const n=rows.length,tm=rt?timeLayout(market,rows):null
   const step=pw/n
@@ -135,7 +136,7 @@ function draw(c,w,h,model){
     const value=high-i*(high-low)/4,Y=top+i*ph/4
     line(left,Y,right,Y,rt&&i===2?'#6d788d':colors.grid,1,rt&&i===2?[4,3]:[])
     if(i%2===0||!rt)line(left+i*pw/4,top,left+i*pw/4,volBase,colors.grid,.7)
-    if(!rt&&i===0)continue
+    if(compact||(!rt&&i===0))continue
     const y=Y+(i===0?8:-6)
     label(fmt(value),left+1,y,rt&&i!==2?(i<2?colors.up:colors.down):colors.text)
     if(rt&&prev>0)label(u.pct(value/prev-1),right-1,y,i===2?colors.text:i<2?colors.up:colors.down,'right')
@@ -174,7 +175,10 @@ function draw(c,w,h,model){
       c.restore()
     }
     const pivots=[Math.max(...rows.map(b=>b[2])),Math.min(...rows.map(b=>b[3]))]
-    pivots.forEach((p,i)=>{
+    if(compact){
+      label(fmt(rows[n-1][4]),right,8,rows[n-1][4]>=rows[n-1][1]?colors.up:colors.down,'right',11)
+      label('收',left,8,colors.text,'left',10)
+    }else pivots.forEach((p,i)=>{
       const index=rows.findIndex(b=>b[2+i]===p),x=xx(index),y=yy(p)+(i?6:-6)
       const direction=x>right-80?-1:1
       line(x,y,x+direction*11,y,'#99a4b7',.8)
@@ -194,11 +198,13 @@ function draw(c,w,h,model){
     label('MACD '+u.signed(tail[2],3),left,volTop+1,colors.text)
     label('DIF '+u.signed(tail[0],3),w*.42,volTop+1,maColors[0])
     label('DEA '+u.signed(tail[1],3),right,volTop+1,maColors[1],'right')
-  }else label('VOL '+u.qty(maxv),left+1,volTop+3,colors.text)
+  }else if(!compact)label('VOL '+u.qty(maxv),left+1,volTop+3,colors.text)
   if(rt&&tm.labels.length)tm.labels.forEach(([slot,s],i)=>label(s,left+pw*slot/tm.max,h-8,colors.text,i===0?'left':i===tm.labels.length-1?'right':'center'))
   else [0,Math.floor(n/2),n-1].forEach((v,i)=>{
-    if(n<3&&i===1)return
-    const t=rows[v][0];label(t.length>10?t.slice(5,16):t.slice(2,10),left+i*pw/2,h-8,colors.text,['left','center','right'][i])
+    if((n<3||compact)&&i===1)return
+    const t=rows[v][0]
+    const date=compact?(t.length>10&&rows[0][0].slice(0,10)===rows[n-1][0].slice(0,10)?t.slice(11,16):t.slice(5,10)):(t.length>10?t.slice(5,16):t.slice(2,10))
+    label(date,left+i*pw/2,h-8,colors.text,['left','center','right'][i])
   })
   let focus=n-1
   if(u.finite(model.cross)){

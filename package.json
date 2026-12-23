@@ -1,11 +1,11 @@
 {
   "name": "aegis-research-frontend-tests",
-  "version": "1.0.0",
+  "version": "0.2.0-beta",
   "private": true,
   "description": "Aegis Research 小程序预览与界面验证工具，正常启动无需 Node.js",
   "scripts": {
     "build": "node tools/build-preview.cjs",
-    "test": "node --test tests/test_miniprogram.cjs tests/test_bars.mjs tests/test_paper_math.mjs",
+    "test": "node --test tests/test_miniprogram.cjs tests/test_bars.mjs tests/test_paper_math.mjs tests/test_workbench.cjs",
     "test:mobile": "node tests/mobile_ui.cjs",
     "icons": "node tools/icons.cjs"
   },

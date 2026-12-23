@@ -9,7 +9,8 @@
     "pages/quote/index",
     "pages/groups/index",
     "pages/analysis/index",
-    "pages/paper/index"
+    "pages/paper/index",
+    "pages/lab/index"
   ],
   "window": {
     "navigationBarTitleText": "Aegis Research",

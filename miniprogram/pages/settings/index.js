@@ -5,6 +5,7 @@ const pending=jobs=>Object.entries(jobs).filter(([k])=>k==='quotes'||k==='sync')
   progress:r.busy?r.done+' / '+r.total:r.error?'未全部完成':'完成',time:(r.time||'').slice(0,19).replace('T',' ')
 }))
 Page({
+ lab(e){const tab=e.currentTarget.dataset.tab||'data';wx.navigateTo({url:'/pages/lab/index?tab='+tab})},
  practice(){wx.navigateTo({url:'/pages/paper/index'})},
  data:{...u.flags(),opend:{detail:'OpenD 未连接',port:11111},stats:[],fx:[],warnings:[],work:[],syncing:false,logging:false,
    log:[],connected:false,busy:false,url:'',key:'',paired:false,pairing:false,expanded:false,help:false,error:'',storage:false},

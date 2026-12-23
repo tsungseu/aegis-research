@@ -11,6 +11,7 @@ data/
 node_modules/
 miniprogram/project.private.config.json
 wheelhouse/
+work/
 *.local.env
 *.dpapi
 *.sqlite3

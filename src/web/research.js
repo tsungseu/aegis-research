@@ -15,7 +15,7 @@ function editor(){
   const d=draft;
   const date=(id,label)=>`<label class="field"><span>${label}</span><input name="${id}" aria-label="${label}" type="date" required min="${S.market.first}" max="${S.market.date}" value="${d[id]||''}"></label>`;
   return `<form class="research-form panel stack" data-form="research" id="bt-config">
-    <div class="toolbar"><h3>${icon('sliders',16)} 回测设置</h3><span class="spacer"></span>${ib('bt-reset','reset','载入当前策略参数')}</div>
+    <div class="toolbar"><h3>${icon('sliders',16)} 回测设置</h3><span class="spacer"></span>${act('lab-open','策略工坊','策略编辑与分钟回测','editor','lx-jump')}${ib('bt-reset','reset','载入当前策略参数')}</div>
     <div class="research-fields scroll"><section><div class="spread"><h4>回测区间</h4>
       ${segments('bt-range',[[1,'1年'],[3,'3年'],[0,'全部']],d.span??0,'flat')}</div>
       <div class="dates">${date('start','开始日期')+date('end','结束日期')}</div>

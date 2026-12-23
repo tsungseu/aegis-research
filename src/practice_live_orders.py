@@ -5,6 +5,8 @@ from .practice import (USD, SCALE, affordable, buy_rule, commit_batch, fingerpri
                        price, record_live, trade, usd, valuation)
 from .practice_strategy import MODES, guard
 from .practice_realtime import acceptable_time, blocked, regular, validated, venue
+from .lab_store import available
+from .order_bookkeeping import authorized_quantity
 
 
 def levels(h, protection, model):
@@ -35,7 +37,8 @@ def levels(h, protection, model):
 def _reason(h, q, cfg, model, premiums, options):
     take,stop,name = levels(h,cfg["protection"],model)
     px=price(q)
-    if q.get("premium") and premiums.get(q["symbol"],0)>options["qdii_force_sell_premium"]+1e-12:
+    premium=premiums.get(q["symbol"])
+    if q.get("premium") and premium is not None and premium>options["qdii_force_sell_premium"]+1e-12:
         return "高溢价强平"
     if px<=stop:
         return name
@@ -53,8 +56,12 @@ def _targets(account, model, cfg, day, nav, options):
     force={}
     for sleeve in sleeves:
         tier,msg,changed,_ = guard(account,model["days"],nav,sleeve,options)
-        if changed:
-            account["risk"][sleeve] = ({"date":day} if tier==2 else {"reset":True,"peak":nav})
+        if changed and tier==0:
+            account["risk"][sleeve] = {"reset":True,"peak":nav}
+        if changed and tier==2:
+            account["risk"][sleeve]={"pending":True}
+        if account["risk"].get(sleeve,{}).get("pending"):
+            tier,msg=2,"组合清仓待完成"
         caps[sleeve] = (1.,.5,0.)[tier]
         if tier==2:
             for s,h in account["holdings"].items():
@@ -77,7 +84,7 @@ def _sale_or_purchase(account,q,n,side,reason):
     return entry
 
 
-def _reduce(account, cache, caps, dm, mode):
+def _reduce(account, cache, caps, dm, mode,authorize):
     """Apply the ETF drawdown ceiling even during an already completed rotation slot."""
     sleeve="etf" if mode=="mixed" else mode
     if sleeve=="stocks" or caps.get(sleeve)!=.5:
@@ -99,18 +106,28 @@ def _reduce(account, cache, caps, dm, mode):
         # Round the remaining position down including the simulated trading costs.
         remain=affordable(q,ceiling*value[s]//total)
         if h["units"]>remain:
-            orders.append(_sale_or_purchase(account,q,h["units"]-remain,"sell","组合回撤减仓"))
+            n=authorize(s,h["units"]-remain,True)
+            if n:
+                orders.append(_sale_or_purchase(account,q,n,"sell","组合回撤减仓"))
     return orders
 
 
-def _fill(db, dm, cfg, account, model, orders, label, day):
+def _fill(db, dm, cfg, account, model, orders, label, day,decision=None):
     from .practice_auto import _event
     intent={"mode":cfg["mode"],"scope":"all"}
     ticket=fingerprint(dict(opened=account["opened"],epoch=cfg["epoch"],revision=account["revision"],
                             day=day,orders=orders,execution="live"))
-    quote=dict(orders=orders,source=MODES[cfg["mode"]],ticket=ticket)
+    quote=dict(orders=orders,source=cfg.get("title") or MODES[cfg["mode"]],ticket=ticket,decisionId=decision,
+               before=usd(account["cash"]-sum(round(x["delta"]*USD) for x in orders)),after=usd(account["cash"]))
+    if not decision:
+        quote["audit"]=dict(day=day,strategyId=cfg.get("strategyId",cfg["mode"]),version=cfg.get("version",0),
+            candidates=[dict(symbol=o["symbol"],result="保护退出",reason=o["why"],price=o["reference"],
+                             source=o["quoteSource"],day=day,quoteAt=o["quoteAt"],facts=o.get("protectionFacts",[]))
+                        for o in orders])
     commit_batch(db,dm,{},model["frame"],quote,account,intent,"自动交易",
-                 automatic=dict(execution="live",trigger=label,signalDay=model["day"],minutes=cfg["minutes"]))
+                 automatic=dict(execution="live",trigger=label,signalDay=day,minutes=cfg["minutes"],
+                                strategyId=cfg.get("strategyId",cfg["mode"]),strategyVersion=cfg.get("version",0),
+                                epoch=cfg["epoch"]))
     buys=sum(o["side"]=="buy" for o in orders)
     sells=len(orders)-buys
     notes=[f"{o['symbol']} {o['label']} {o['qty']:g} 股 · ${o['reference']:g} · {o['why']}" for o in orders]
@@ -134,17 +151,23 @@ def process(db,dm,cfg,account,stream,model,feed,now):
     from . import practice_sync as sync
     from . import practice_tape
     from .practice import actions
+    from .strategy_model import group_held
     now_s=now.timestamp()
     premiums=sync.premiums(db)
     options=dm.cfg["strategy"]
     held=account["holdings"]
-    initial=fingerprint(account)
+    original=fingerprint(account)
     if model["day"] and any(h.get("through","")<model["day"] for h in held.values()):
         actions(db,account,model["frame"])
     symbols=set(held)|set(model["weights"] or {})|set(stream.get("watch",[]))
     by_code={venue(s):s for s in symbols if venue(s)}
     cache=stream["cache"]
     errors={}
+    def authorize(s,n,risk=False):
+        count=authorized_quantity(db,account,"account",s,n,cfg.get("policy","manual_first"),risk=risk)
+        if count<n:
+            errors[s]="手动委托冻结，风险待退出" if risk else "与手动委托冲突，暂停此标的调仓"
+        return count
     samples={}
     stopped={}
     if stream.get("generation")!=feed["generation"] or not feed["connected"]:
@@ -174,7 +197,7 @@ def process(db,dm,cfg,account,stream,model,feed,now):
             continue
         last=stream["seen"].get(s)
         rank=[q["quoteEpoch"],q["quoteVolume"]]
-        if last and (rank<last or (rank==last and (initial or s in cache))):
+        if last and rank<=last:
             continue
         if h and q["day"]<h["quote"]["day"]:
             errors[s]="持仓日期晚于报价"
@@ -196,7 +219,7 @@ def process(db,dm,cfg,account,stream,model,feed,now):
             h["liveHigh"]=max(h.get("liveHigh",0),price(q))
             reason=_reason(h,q,cfg,model,premiums,options)
             if reason:
-                stopped.setdefault(s,(q,reason))
+                stopped.setdefault(s,(q,reason,levels(h,cfg["protection"],model)))
             nav,_=valuation(account,{})
             account["peak"]=max(account["peak"],nav)
             for g in account["risk"].values():
@@ -213,14 +236,40 @@ def process(db,dm,cfg,account,stream,model,feed,now):
             continue
         reason=force.get(s) or _reason(h,cache[s],cfg,model,premiums,options)
         if reason:
-            stopped.setdefault(s,(cache[s],reason))
+            stopped.setdefault(s,(cache[s],reason,levels(h,cfg["protection"],model)))
     # Stops are independent of rotation slots, a missing peer quote or a signal refresh.
-    for s,(q,why) in stopped.items():
+    unresolved=stream.setdefault("pendingExit",{})
+    for s in list(unresolved):
+        if s not in held:
+            unresolved.pop(s)
+        elif s in cache:
+            stopped.setdefault(s,(cache[s],unresolved[s],levels(held[s],cfg["protection"],model)))
+    for s,(q,why,trigger_levels) in stopped.items():
         if s not in cache or s not in held:
             continue
-        orders.append(_sale_or_purchase(account,q,held[s]["units"],"sell",why))
+        n=authorize(s,held[s]["units"],True)
+        h=held[s]
+        take,stop,line=trigger_levels
+        if n:
+            order=_sale_or_purchase(account,q,n,"sell",why)
+            order["protectionFacts"]=[dict(ruleId=line,observed=q["price"],threshold=usd(stop),op="lte",
+                                           status="触发" if price(q)<=stop else "未触发"),
+                                      dict(ruleId="止盈",observed=q["price"],threshold=usd(take),op="gte",
+                                           status="触发" if price(q)>=take else "未触发")]
+            if q.get("premium"):
+                order["protectionFacts"].append(dict(ruleId="溢价强平",observed=premiums.get(s),op="gt",
+                    threshold=options["qdii_force_sell_premium"],status="触发" if "溢价" in why else "未触发"))
+            orders.append(order)
+        if s in held:
+            unresolved[s]=why
+        else:
+            unresolved.pop(s,None)
         stream["locks"][s]=q["day"]
-    reduced=_reduce(account,cache,caps,dm,cfg["mode"])
+    for sleeve,guard_state in list(account["risk"].items()):
+        if guard_state.get("pending") and not any(
+                cfg["mode"]!="mixed" or (h["quote"]["kind"]=="stock")==(sleeve=="stocks") for h in held.values()):
+            account["risk"][sleeve]={"date":day}
+    reduced=_reduce(account,cache,caps,dm,cfg["mode"],authorize)
     orders.extend(reduced)
     if orders:
         _fill(db,dm,cfg,account,model,orders,"盘中风控",day)
@@ -230,9 +279,11 @@ def process(db,dm,cfg,account,stream,model,feed,now):
     key=f"{cfg['minutes']}:{slot}"
     for order in reduced:
         stream["slots"][order["symbol"]]=key
-    if model["weights"] is not None and not orders:
+    if model["weights"] is not None and not orders and not unresolved:
         nav,_=valuation(account,{})
         for s in sorted(set(targets)|set(held)):
+            if s in model.get("keep",()) and s not in model["exits"]:
+                continue
             if s not in cache:
                 continue
             q=cache[s]
@@ -248,7 +299,9 @@ def process(db,dm,cfg,account,stream,model,feed,now):
             if delta<0:
                 why=model["exits"].get(s,"下调目标仓位" if weight else "移出本次组合")
                 if not desired or portion(price(q),-delta,1000)>=USD:
-                    fills.append(_sale_or_purchase(account,q,-delta,"sell",why))
+                    n=authorize(s,-delta,s in model["exits"] and "止损" in why)
+                    if n:
+                        fills.append(_sale_or_purchase(account,q,n,"sell",why))
                 stream["slots"][s]=key
             elif delta>0:
                 reason=_entry_block(q,model,premiums,dm)
@@ -267,7 +320,10 @@ def process(db,dm,cfg,account,stream,model,feed,now):
                 errors[s]="等待持仓报价"
                 continue
             q=cache[s]
-            n=min(delta,affordable(q,account["cash"]))
+            if peer:=group_held(account,q):
+                errors[s]="同源持仓 "+peer+" 尚未退出"
+                continue
+            n=min(authorize(s,delta),affordable(q,available(account)))
             if n>0 and portion(price(q),n,1000)>=USD:
                 why=model["reasons"].get(s,"策略目标")+" · 盘中不低于昨收"
                 fills.append(_sale_or_purchase(account,q,n,"buy",why))
@@ -276,8 +332,23 @@ def process(db,dm,cfg,account,stream,model,feed,now):
                 errors[s]="可用现金不足一个交易单位"
             else:
                 stream["slots"][s]=key
+        decision=None
+        if cache and model.get("candidates"):
+            from .decision_log import record
+            doc=model.get("doc",{})
+            filled={o["symbol"]:"已退出" if o["side"]=="sell" and o["symbol"] not in held else "已成交" for o in fills}
+            detail=[dict(x,execution=filled.get(x["symbol"]) or errors.get(x["symbol"])
+                       or ("入选未下单" if x.get("weight") else "未下单"),
+                       livePrice=cache.get(x["symbol"],{}).get("price"),
+                       liveAt=cache.get(x["symbol"],{}).get("quoteAt")) for x in model["candidates"]]
+            decision=record(db,"account",f'live:{cfg["epoch"]}:{key}',day,"rotation",
+                cfg.get("strategyId",cfg["mode"]),cfg.get("version",0),detail,pool=doc.get("pool"),
+                settings=doc.get("rules",cfg["protection"]),snapshot=model.get("snapshot"),
+                trigger="盘中调仓",source=cfg.get("title",MODES[cfg["mode"]]),signalDay=model["day"],
+                riskAfter=account["risk"],cashBefore=usd(account["cash"]-sum(round(x["delta"]*USD) for x in fills)),
+                cashAfter=usd(account["cash"]))
         if fills:
-            _fill(db,dm,cfg,account,model,fills,"盘中调仓",day)
+            _fill(db,dm,cfg,account,model,fills,"盘中调仓",day,decision)
     rows=[]
     for s in sorted(symbols,key=lambda sym:(sym not in held,sym)):
         q=cache.get(s)
@@ -308,6 +379,6 @@ def process(db,dm,cfg,account,stream,model,feed,now):
         phase,message="waiting",rows[0]["reason"] or "等待实时行情"
     stream.update(rows=rows,connected=True,phase=phase,message=message,
                   signalDay=model["day"],nextSlot=int((slot+1)*cfg["minutes"]*60))
-    if not fills and not orders and initial!=fingerprint(account):
+    if not fills and not orders and original!=fingerprint(account):
         record_live(db,account)
     return orders+fills

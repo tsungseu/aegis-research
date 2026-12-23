@@ -8,6 +8,7 @@
     <view class="ghost compact" bindtap="logout" data-v="mini">退出登录</view>
   </view>
   <view class="section option" bindtap="practice"><image class="icon" src="/assets/portfolio-on.png"/><view class="grow">模拟交易</view><view class="amber small">美元账户</view><image class="smicon" src="/assets/forward.png"/></view>
+  <view class="section option" bindtap="lab"><image class="icon" src="/assets/research-on.png"/><view class="grow">行情数据</view><view class="link small">覆盖与任务</view><image class="smicon" src="/assets/forward.png"/></view>
   <view class="section">
     <view class="option" bindtap="expand"><view class="grow">行情网关</view><view class="row gap small"><view class="dot {{connected?'ok':'off'}}"></view>{{connected?'已连接':'未连接'}}</view><image wx:if="{{!fixed}}" class="smicon" src="{{expanded?'/assets/down.png':'/assets/forward.png'}}"/></view>
     <view class="pad hair" wx:if="{{expanded&&!fixed}}">

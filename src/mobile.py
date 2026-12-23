@@ -145,7 +145,8 @@ class MobileService:
         if action == "status":
             return {"opend": self.feed.status(), "jobs": self.jobs.snapshot()["jobs"]}
         dm = self.maker()
-        if action.startswith("paper"):
+        from .lab_api import OPS
+        if action.startswith("paper") or action in OPS:
             return self.practice.request(dm, action, args, origin="微信端")
         if action == "home":
             return dict(_home(dm, self.jobs), opend=self.feed.status())

@@ -24,6 +24,8 @@ SYMBOLS=list(NAMES)+list(FUNDS)
 NY=ZoneInfo('America/New_York')
 SEED=BASE/'config/practice_daily.parquet'
 TINY=1e-8
+# HKEX CD/DNS/CCASS/228/2020, CSOP Hang Seng TECH Index ETF.
+HK_BOARD_LOTS={"3033.HK":200}
 TICKER=re.compile(r"[A-Z][A-Z0-9]{0,7}(?:-[A-Z]{1,2})?",re.ASCII)
 
 
@@ -106,7 +108,10 @@ def fx_to_usd(currency,date,rates):
 
 def item(symbol,name,kind,market,currency,raw,stamp,rate=1.,lot=1,source="Yahoo Finance",move=None,group='',premium=False):
     day=pd.Timestamp(stamp).strftime('%Y-%m-%d')
+    if market=="HK":
+        lot=HK_BOARD_LOTS.get(symbol,lot)
     return dict(symbol=symbol,name=name,kind=kind,market=market,currency=currency,
+                verifiedLot=market!="HK" or symbol in HK_BOARD_LOTS,
                 local=round(float(raw),5),price=round(float(raw)*rate,6),day=day,
                 rate=round(rate,9),step=1 if market=="US" else 1000*max(1,int(lot)),source=source,
                 move=round(move,7) if move is not None and math.isfinite(move) else None,group=group,premium=premium)
@@ -132,6 +137,8 @@ def _local_funds(dm,rates):
             lot=a.get('lot_size') or (100 if market in ('CN','HK') else 1)
             out[s]=item(s,a['name'],'etf',market,a['currency'],raw,date,fx,lot,'本地 ETF 日线',
                         move,a.get("exposure_group",''),bool(a.get('check_premium')))
+            if market=="HK" and a.get("lot_size"):
+                out[s]["verifiedLot"]=True
             out[s]['trend']=[round(float(v)*scale,5) for v in bars.close if math.isfinite(v) and v>0]
         except (OSError,KeyError,TypeError,ValueError,ArithmeticError):continue
     return out

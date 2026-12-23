@@ -50,7 +50,7 @@ async function main() {
     assert.equal(await page.title(),"Aegis Research");
     assert.match(await loc(".brand").innerText(),/Aegis Research/);
     assert.deepEqual(await loc('#rail [data-act="page"]').evaluateAll(nodes=>nodes.map(n=>n.dataset.value)),
-      ['desk','portfolio','research','paper']);
+      ['desk','portfolio','research','paper','lab']);
     await wait("#chart-body");
     await click("search",null,"#appbar");await wait("#query");
     await loc("#query").fill("HK.03033");

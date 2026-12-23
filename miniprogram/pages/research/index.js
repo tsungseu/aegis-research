@@ -25,6 +25,7 @@ function periods(mat,red){
   })}))
 }
 Page({
+ lab(e){const tab=e.currentTarget.dataset.tab||'editor';wx.navigateTo({url:'/pages/lab/index?tab='+tab})},
  practice(){wx.navigateTo({url:'/pages/paper/index?mode=global'})},
  data:{...u.flags(),mode:'signal',modes:[['signal','轮动信号'],['test','策略回测'],['rules','风控规则']],
    busy:true,error:'',calculating:false,testError:'',day:'',rows:[],picks:[],rules:[],active:'',readout:'',

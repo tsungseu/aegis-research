@@ -1,5 +1,6 @@
 const net=require('../../utils/net'),u=require('../../utils/ui')
 Page({
+ lab(e){const tab=e.currentTarget.dataset.tab||'board';wx.navigateTo({url:'/pages/lab/index?tab='+tab})},
   data:{...u.flags(),group:'all',order:0,rows:[],header:[],groups:[],count:0,mode:'native',busy:true,
     error:'',date:'',live:'OpenD 未连接',connected:false},
   onLoad(){this.cache={}},

@@ -68,7 +68,7 @@ class PaperDesk{
   }
   schedule(){
     clearTimeout(this.timer);
-    if(!this.gone)this.timer=setTimeout(()=>this.poll(),this.offline?4800:liveEnabled(this.d)?1200:2200);
+    if(!this.gone)this.timer=setTimeout(()=>this.poll(),this.offline?3000:1050);
   }
   watch(){
     if(this.gone||this.offline||this.tool!=='manual'||!liveEnabled(this.d))return;
@@ -192,7 +192,7 @@ class PaperDesk{
     const items=[...(a.active?[['positions','持仓',a.positions.length],['trades','成交',a.trades],['history','资金流水'],['runs','运行记录']]:[]),
       ['library','策略库'],['rules','账户规则']];
     const s=this.d.strategies.find(i=>i.key===this.sel.mode);
-    $('#pp-tabs').innerHTML=tabbar('paper-tab',items,this.section)+'<span class="spacer"></span>'+
+    $('#pp-tabs').innerHTML=tabbar('paper-tab',items,this.section)+act('lab-open','委托','查看冻结与撤单','orders','pp-switch lx-jump')+act('lab-open','演练','打开独立的模拟演练','replay','pp-switch lx-jump')+'<span class="spacer"></span>'+
       (this.d.auto.enabled?act('paper-tool',icon('bolt',14)+esc(this.d.auto.title)+' · 自动交易','管理自动交易','auto','pp-current pp-running'):
       a.active?act('paper-tool',icon('bolt',14)+esc(s.title)+' · '+scopeName(this.sel.scope),'查看量化策略','strategy','pp-current'):'<small>仅限虚拟资金</small>');
     el.innerHTML=view.ledgerTab(this.d,this.section,this.events,this.events.at(-1)?.id>1,this.sel);

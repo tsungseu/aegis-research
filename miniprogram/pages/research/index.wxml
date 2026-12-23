@@ -2,6 +2,10 @@
   <view class="top" style="padding-top:{{top}}px;padding-right:{{gap}}px"><view class="bar" style="height:{{navHeight}}px">
     <view class="h1 grow">研究</view><view class="tiny muted">{{day}}</view><view class="tool" bindtap="load"><image class="smicon" src="/assets/refresh.png"/></view>
   </view></view>
+  <view class="labStrip">
+    <view bindtap="lab" data-tab="editor">策略工坊</view><view bindtap="lab" data-tab="test">分钟回测</view>
+    <view bindtap="lab" data-tab="audit">决策复盘</view><view bindtap="lab" data-tab="replay">行情演练</view>
+  </view>
   <view class="tabs hair"><view class="tab {{mode===item[0]?'sel':''}}" wx:for="{{modes}}" wx:key="0" data-v="{{item[0]}}" bindtap="mode">{{item[1]}}</view></view>
   <view class="warning" wx:if="{{error}}">{{error}}　<text class="link" bindtap="settings">检查连接</text></view>
   <view wx:if="{{busy}}" class="caption">正在读取策略…</view>

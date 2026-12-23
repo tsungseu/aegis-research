@@ -35,7 +35,7 @@ def reset_stream(db,cfg):
     reset(db)
     old=sync.read(db,"stream",{})
     # Never clear a same-day stop lock or a completed slot by toggling or restarting.
-    stream={key:old.get(key,{}) for key in ("locks","slots","seen")}
+    stream={key:old.get(key,{}) for key in ("locks","slots","seen","pendingExit")}
     stream.update(epoch=cfg["epoch"],owner="",until=0,connected=False,rows=[],cache={},
                   phase="ready",message="正在检查富途 OpenD",watch=[],serial=0)
     sync.put(db,"stream",stream)
@@ -231,10 +231,18 @@ class LiveWorker:
         if len(source["quotes"])>4096:
             return self._fail(dm,"行情积压，等待新报价")
         instant=now or utc_now()
+        if cfg.get("choice"):
+            from .strategy_catalog import resolve
+            with sync.store(dm,writing=False) as db:
+                cfg["doc"]=resolve(db,dm,cfg["choice"])
         market=_source_key(dm,self.quotes)
         calendars=source.get("calendars",{})
-        key=(market,account["revision"],cfg["epoch"],auto.eligible_day(instant),calendars,
+        bucket=int(instant.timestamp()//(60*cfg["minutes"]))
+        key=(market,account["revision"],cfg["epoch"],auto.eligible_day(instant),calendars,bucket,
              tuple(sorted(premiums.items())))
+        if (self.model_key and self.model_key[-2]==bucket and self.model_key[2]==cfg["epoch"]
+                and self.model and self.model.get("doc") and cfg.get("doc")):
+            cfg["doc"]=self.model["doc"]
         if key!=self.model_key or time.monotonic()-self.refreshed>60:
             self.model=signals(dm,self.quotes,account,cfg,premiums,instant,calendars)
             self.model["qdii"]=any(h["quote"].get("premium") for h in account["holdings"].values())
@@ -259,6 +267,8 @@ class LiveWorker:
                 self.held_batch=(source["generation"],source["quotes"])
                 return []
             st["watch"]=sorted(watch)
+            if model.get("doc"):
+                cur["poolId"]=model["doc"]["pool"]["poolId"]
             st["markets"]=source["markets"]
             previous=st.get("phase")
             previous_rows=st.get("rows")

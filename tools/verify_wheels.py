@@ -11,8 +11,11 @@ if sys.version_info[:2] != (3, 11) or sys.maxsize <= 2**32 or sys.platform != "w
     raise SystemExit("This wheelhouse requires 64-bit CPython 3.11 on Windows x64.")
 with (wheelhouse / "manifest.csv").open("r", encoding="utf-8-sig", newline="") as source:
     rows = list(csv.DictReader(source))
-if len(rows) != 60 or len({r["filename"] for r in rows}) != 60:
-    raise SystemExit("Incomplete implementation package. Please extract all 60 dependency files.")
+pins=(wheelhouse.parent/"requirements-win-py311.txt").read_text(encoding="utf-8").splitlines()
+required={tuple(re.sub(r"[-_.]+","_",s.strip().lower()).split("==")) for s in pins if "==" in s}
+actual={tuple(re.sub(r"[-_.]+","_",v.lower()) for v in x["filename"].split("-")[:2]) for x in rows}
+if not required or len(rows)!=len(required) or actual!=required:
+    raise SystemExit(f"Missing or mismatched dependencies. Please extract all {len(required)} locked wheels.")
 if {r["filename"] for r in rows} != {f.name for f in wheelhouse.glob("*.whl")}:
     raise SystemExit("The dependency list has changed. Please extract the original package again.")
 for row in rows:
@@ -22,4 +25,4 @@ for row in rows:
     with (wheelhouse / name).open("rb") as f:
         if file_digest(f, "sha256").hexdigest() != row["sha256"]:
             raise SystemExit("Checksum mismatch: " + name)
-print("Verified 60 local dependency files.")
+print(f"Verified {len(required)} local dependency files.")

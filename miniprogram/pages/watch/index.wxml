@@ -1,6 +1,7 @@
 <view class="root {{red?'red':''}}">
   <view class="top" style="padding-top:{{top}}px;padding-right:{{gap}}px"><view class="bar" style="height:{{navHeight}}px">
     <view class="h1">自选</view><view class="grow"></view>
+    <view class="labLink" bindtap="lab">混合自选</view>
     <view class="tool" bindtap="manage" aria-label="编辑自选"><image class="icon" src="/assets/edit.png"/></view>
     <view class="tool" bindtap="market" aria-label="搜索全球 ETF"><image class="icon" src="/assets/search.png"/></view>
   </view></view>

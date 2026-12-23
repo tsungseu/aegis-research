@@ -130,7 +130,7 @@ def create_app(token="", public="", *, access=None):
         except (TypeError, KeyError, json.JSONDecodeError, UnicodeError, RecursionError, OverflowError):
             return _reply({"error": "数据格式错误，请刷新后重试。"}, 400)
         except ValueError as exc:
-            return _reply({"error": str(exc)[:160]}, 400)
+            return _reply({"error": str(exc)[:160], **(exc.details() if hasattr(exc,"details") else {})}, 400)
         except Exception:
             logging.exception("小程序处理请求失败")
             return _reply({"error": "暂时无法读取本机工作区，请检查网关与本地行情。"}, 500)

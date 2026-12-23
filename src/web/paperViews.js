@@ -43,7 +43,7 @@ export function account(d,offline){
   const metric=(name,value,id,cls='')=>`<div class="pp-metric ${cls}"><span>${name}</span><strong id="pp-${id}">${value}</strong></div>`;
   return `<div class="pp-assets">
     ${metric('模拟总资产 <i>USD</i>',usd(a.equity),'equity','pp-nav')}
-    ${metric('可用现金',usd(a.cash),'cash')}${metric('持仓市值',usd(a.marketValue),'value')}
+    ${metric('可用现金',usd(a.available??a.cash),'cash')}${metric('持仓市值',usd(a.marketValue),'value')}
     ${metric('累计盈亏',sign(a.profit,delta(a.profit)),'profit')}
     ${metric('收益率',sign(a.ret,pct(a.ret,2,true)),'return')}
     ${metric('持仓盈亏',sign(a.unrealized,delta(a.unrealized)),'open','pp-wide')}${actions}
@@ -66,7 +66,7 @@ export function symbolHead(q,star=false){
     <div class="pp-last">${sign(q.move,price(q.price))}${sign(q.move,pct(q.move,2,true))}</div></div>
     <div class="pp-details"><span class="${q.live?'pp-fresh':''}">${q.live?esc(q.quoteAt.slice(11,19))+' 实时 · 当地':esc(q.day)+(q.waiting?' 收盘参考':' 收盘')}</span>
     <span>${q.currency!=='USD'?'日线按 '+esc(q.currency)+' 显示 · 1 '+esc(q.currency)+' = '+fmt(q.rate,6)+' USD':'美元计价'}</span>
-    <span>${esc(q.source)}</span></div>`;
+    <span>${esc(q.source)}</span>${act('lab-open','分时 · 盘口 · 限价','行情交易工作台','board|'+q.symbol,'pp-switch lx-jump')}</div>`;
 }
 export function manual(d,q,x){
   const buy=x.side==='buy',a=d.account;
@@ -74,7 +74,7 @@ export function manual(d,q,x){
     <div class="pp-trading"><span class="inline">${mark(q)}<strong>${esc(q.symbol)}</strong></span>
       <small class="truncate">${esc(q.name)}</small><span class="spacer"></span>${act('paper-search','切换','切换证券','','pp-switch')}</div>
     ${segments('paper-side',[['buy','买入'],['sell','卖出']],x.side,'pp-side')}
-    ${sr(buy?(a.active?'可用现金':'开户后可用'):'可卖持仓',buy?usd(a.active?a.cash:a.gift):shares(q.maxSell)+' 股')}
+    ${sr(buy?(a.active?'可用现金':'开户后可用'):'可卖持仓',buy?usd(a.active?(a.available??a.cash):a.gift):shares(q.maxSell)+' 股')}
     ${sr('模拟成交价 <small>含滑点</small>','','pp-est-price')}
     <div class="pp-pair"><label for="pp-size">股数</label>${act('paper-part',(buy?'最多可买 ':'可卖 ')+shares(buy?q.maxBuy:q.maxSell)+' 股','','100','pp-switch')}</div>
     <div class="pp-step">${act('paper-step','−','减少一个交易单位','-1')}

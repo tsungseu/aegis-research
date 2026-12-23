@@ -2,9 +2,16 @@
   <view class="top" style="padding-top:{{top}}px;padding-right:{{gap}}px"><view class="bar" style="height:{{navHeight}}px">
     <view class="tool closebtn" bindtap="back"><image class="icon" src="/assets/back.png"/></view>
     <view class="grow h2">{{title}}</view>
+    <view class="labLink" wx:if="{{place==='home'}}" bindtap="lab" data-tab="orders">量化</view>
     <view class="badge">{{local?'本地测试':'模拟'}}</view>
     <view class="tool" bindtap="reload" wx:if="{{place==='home'}}"><image class="smicon" src="/assets/refresh.png"/></view>
   </view></view>
+  <view class="labStrip" wx:if="{{place==='home'&&a.active}}">
+    <view bindtap="lab" data-tab="board">限价交易</view>
+    <view bindtap="lab" data-tab="orders">委托查询</view>
+    <view bindtap="lab" data-tab="editor">策略工坊</view>
+    <view bindtap="lab" data-tab="replay">行情演练</view>
+  </view>
   <view class="warning" wx:if="{{offline}}">同步中断，正在重连。{{auto.enabled?'后台可能仍在执行，请恢复连接后核对。':'暂时无法核对交易状态。'}}</view>
   <view wx:if="{{error}}" class="warning">{{error}}　<text class="link" bindtap="reload">刷新</text>　<text class="link" bindtap="settings">检查连接</text></view>
   <view class="caption" wx:if="{{job.active}}">正在同步美股收盘行情　{{job.done}} / {{job.total}}</view>

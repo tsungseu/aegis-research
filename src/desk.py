@@ -404,7 +404,8 @@ class Workstation:
             if set(args) != {"symbol", "selected"} or not isinstance(args["symbol"], str):
                 raise ValueError("星标请求无效。")
             return {"favorites": practice_sync.favorites(dm, args["symbol"], args["selected"])}
-        if isinstance(action, str) and action.startswith("paper"):
+        from .lab_api import OPS
+        if isinstance(action, str) and (action.startswith("paper") or action in OPS):
             # Both clients load the workspace's model, never a browser's temporary research scenario.
             service = desktop_service(dm.data_dir.resolve().as_posix())
             return {"paper": service.request(dm, action, args, origin="Web 端")}

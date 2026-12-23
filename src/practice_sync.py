@@ -40,6 +40,10 @@ def store(dm, *, writing=True):
                 CREATE TABLE IF NOT EXISTS shared(name TEXT PRIMARY KEY, value TEXT NOT NULL);
                 COMMIT;
             """)
+        if owner and read(db, "principal") != owner:
+            raise ValueError("账本归属校验未通过，已暂停访问。")
+        from .lab_store import upgrade
+        upgrade(db, directory)
         db.execute("BEGIN IMMEDIATE" if writing else "BEGIN")
         if owner and read(db, "principal") != owner:
             raise ValueError("账本归属校验未通过，已暂停访问。")
@@ -65,12 +69,20 @@ def put(db, key, value):
 def account(db):
     row = db.execute("SELECT state FROM profile WHERE id=1").fetchone()
     if row is None:
+        if read(db,"granted") or db.execute("SELECT 1 FROM events LIMIT 1").fetchone():
+            raise ValueError("已有资金记录但账户缺失，已暂停操作，请恢复备份。")
         return None
+    opening = db.execute("SELECT record FROM events ORDER BY id LIMIT 1").fetchone()
+    if not opening or json.loads(opening[0]).get("side")!="gift":
+        raise ValueError("模拟账本缺失初始赠金流水，请恢复备份。")
     a = json.loads(row[0])
     if not isinstance(a, dict) or type(a.get("revision")) is not int or a["revision"] < 1:
         raise ValueError("现有模拟账本无法核对，已停止写入，请检查备份。")
     if "selection" not in a:
         a["selection"] = legacy_selection(db)
+    from .lab_store import reconcile, check_holds
+    reconcile(a)
+    check_holds(db, a)
     return a
 
 

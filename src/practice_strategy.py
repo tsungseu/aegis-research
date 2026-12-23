@@ -19,6 +19,8 @@ def guard(account,days,nav,asset,options):
     peak=max(account['peak'],nav)
     dd=max(0.,1-nav/max(peak,1))
     wait=15 if asset=='stocks' else options['dd_cooldown_days']
+    if risk.get("pending"):
+        return 2,'组合清仓待完成',True,dd
     if risk.get('date'):
         elapsed=sum(d>risk['date'] for d in days)
         if elapsed<wait:
@@ -33,7 +35,7 @@ def guard(account,days,nav,asset,options):
     return 0,'',False,dd
 
 
-def stock_selection(df,marks,held,day):
+def stock_selection(df,marks,held,day,trace=None):
     """Same filters and positive holding buffer as the two-position stock simulation."""
     scores=[];stopped={}
     order={s:i for i,s in enumerate(GROUPS)}
@@ -43,6 +45,8 @@ def stock_selection(df,marks,held,day):
         vol=v.volume.to_numpy(float)
         if not (p[-61:]>0).all() or vol[-1]<=0:continue
         last=float(p[-1]);ma=float(p[-20:].mean())
+        if trace is not None:
+            trace[s]=dict(result="趋势过滤",reason="价格、趋势、波动或流动性过滤",facts=[])
         if s in held:
             pos=held[s];reference=marks[s]['price']
             cost=pos['cost']/(1000*pos['units'])
@@ -50,28 +54,45 @@ def stock_selection(df,marks,held,day):
             best=max(cost,float(highs.max()) if len(highs) else 0)
             if reference<=cost*.88 or reference<=best*.82 or (last<ma and p[-2]<p[-21:-1].mean()):
                 stopped[s]='成本、回撤或均线止损'
+                if trace is not None:
+                    trace[s].update(result="持仓止损",reason=stopped[s],cost=cost,high=best,ma=ma,close=last)
                 continue
         sd=np.std(np.diff(np.log(p[-21:])),ddof=1)*np.sqrt(252.)
+        if trace is not None:
+            trace[s]["facts"]=[dict(ruleId=k,observed=float(v),op=op,threshold=float(b))
+                for k,v,op,b in (("股价",marks[s]["price"],">=",5),("年化波动下限",sd,">=",.35),
+                ("年化波动上限",sd,"<=",1.8),("MA20",last,">",ma),("MA50",ma,">",p[-50:].mean()),
+                ("20日涨幅",last/p[-21]-1,">=",.08),("60日涨幅",last/p[-61]-1,">",0),
+                ("距高点",last/max(p[-20:]),">=",.8),("单日涨幅",last/p[-2]-1,"<=",.35),
+                ("成交额中位数",np.median(vol[-20:]*v.close.to_numpy()[-20:]),">=",25000000))]
         if not (marks[s]['price']>=5 and .35<=sd<=1.8 and last>ma>p[-50:].mean()
                 and last/p[-21]>=1.08 and last>p[-61] and last>=.8*max(p[-20:])
                 and last/p[-2]<=1.35 and np.median(vol[-20:]*v.close.to_numpy()[-20:])>=25000000):continue
         ratio=vol[-5:].mean()/vol[-20:].mean()
         score=(.50*math.log(last/p[-21])+.30*math.log(last/p[-61])+.20*math.log(last/p[-6])
                +.05*max(-1.,min(1.,math.log(max(1e-10,ratio)))))
+        if trace is not None:
+            trace[s].update(score=float(score),reason="未进入目标排名",result="排名落选",volumeRatio=float(ratio))
         if s in held and score>0:score*=1.1
         scores.append((float(score),s,f"{GROUPS[s]} · 20 日 {last/p[-21]-1:+.1%}"))
     scores.sort(key=lambda pair:(-pair[0],order[pair[1]]))
+    if trace is not None:
+        for rank,(sc,s,_) in enumerate(scores,1):
+            trace[s].update(rank=rank,adjusted=sc)
     targets={};info={};used=set()
     for score,s,why in scores:
-        if GROUPS[s] in used:continue
+        if GROUPS[s] in used:
+            if trace is not None:trace[s].update(result="同源互斥",reason=GROUPS[s]+" 已入选同主题证券")
+            continue
         targets[s]=.6 if not targets else .35
+        if trace is not None:trace[s].update(result="入选",reason=why)
         info[s]=why
         used.add(GROUPS[s])
         if len(targets)==2:break
     return targets,info,stopped,len(scores)
 
 
-def funds(dm,df,marks,held,premiums,world,drawdown,*,risk_only=False,live_lines=None):
+def funds(dm,df,marks,held,premiums,world,drawdown,*,risk_only=False,live_lines=None,trace=None):
     if world:
         from .desk import load_market,strategy_data
         try:panels,sessions,_,_=strategy_data(dm.cfg,load_market(dm.fingerprint(),dm))
@@ -110,6 +131,17 @@ def funds(dm,df,marks,held,premiums,world,drawdown,*,risk_only=False,live_lines=
     why={};stop={}
     diag,w=engine.evaluate_snapshot(close,hi,lo,pm,list(held),drawdown,
                                     risk_exits=stop if risk_only else None)
+    if trace is not None:
+        for i,row in enumerate(diag.to_dict("records"),1):
+            num=lambda k:row[k] if math.isfinite(row[k]) else None
+            sym=row["代码"]
+            trace[sym]=dict(result=row["风控状态"],reason=row["诊断明细"],rank=i,group=row["分组"],
+                score=num("动量得分"),adjusted=num("含缓冲得分"),vol=num("年化波动率"),
+                stop=num("吊灯止损线"),premium=pm.get(sym),facts=[
+                    dict(ruleId=k,observed=v,threshold=t) for k,v,t in (
+                        ("溢价上限",pm.get(sym),dm.cfg["strategy"]["qdii_max_buy_premium"]),
+                        ("动量得分",num("动量得分"),0),("吊灯止损",num("最新价(CNY)"),num("吊灯止损线")),
+                        ("同源比较",row["分组"],"未评估" if "溢价" in row["风控状态"] else "同组最多一只"))])
     for row in diag.to_dict('records'):
         sym=row['代码']
         if live_lines is not None:
@@ -124,7 +156,7 @@ def funds(dm,df,marks,held,premiums,world,drawdown,*,risk_only=False,live_lines=
     return {s:q for s,q in w.items() if s!=CASH and q>0},why,stop,f"{name} ETF 信号日 {latest}"
 
 
-def allocation(dm,mode,account,marks,df,nav,premiums,*,protection=None,live_lines=None):
+def allocation(dm,mode,account,marks,df,nav,premiums,*,protection=None,live_lines=None,trace=None):
     if mode not in MODES:raise ValueError('请选择量化策略')
     w={};why={};stop={};messages=[];events=[]
     held=account['holdings']
@@ -143,11 +175,11 @@ def allocation(dm,mode,account,marks,df,nav,premiums,*,protection=None,live_line
         if typ=='stocks':
             coverage=df.loc[(df.date==pd.Timestamp(day)) & df.symbol.isin(GROUPS),'symbol'].nunique()
             if coverage<125:raise ValueError('128 只个股的同日收盘不足 125 只，请先更新模拟行情')
-            wt,reasons,exits,n=stock_selection(df,marks,held,day)
+            wt,reasons,exits,n=stock_selection(df,marks,held,day,trace)
             messages.append(f'{day} · {n} 只通过个股筛选，最多两只不同主题')
         else:
             wt,reasons,exits,note=funds(dm,df,marks,held,premiums,typ=='global',drawdown,
-                                        risk_only=protection is not None,live_lines=live_lines)
+                                        risk_only=protection is not None,live_lines=live_lines,trace=trace)
             messages.append(note)
             if tier==1 and protection is not None:
                 defensive=dm.cfg['defensive_asset']['symbol'] if typ=='global' else CASH

@@ -2,6 +2,7 @@
   <view class="top" style="padding-top:{{top}}px;padding-right:{{gap}}px"><view class="bar" style="height:{{navHeight}}px">
     <view class="tool closebtn" bindtap="back" aria-label="返回"><image class="icon" src="/assets/back.png"/></view>
     <view class="grow" bindtap="market"><view class="h2 clip">{{title}}</view><view class="tiny muted clip">{{quote.symbol}}  {{quote.venue}}</view></view>
+    <view class="labLink" bindtap="lab">委托</view>
     <view class="tool arrowbtn" bindtap="step" data-v="-1" aria-label="上一只"><image src="/assets/back.png" class="smicon"/></view>
     <view class="tool arrowbtn" bindtap="step" data-v="1" aria-label="下一只"><image src="/assets/forward.png" class="smicon"/></view>
   </view></view>

@@ -1,6 +1,7 @@
 const u=require('../../utils/ui'),net=require('../../utils/net'),Q=require('../../utils/quote'),chart=require('../../utils/chart')
 const frames=['1','3','5','15','30','60']
 Page({
+ lab(e){const tab=e.currentTarget.dataset.tab||'board';wx.navigateTo({url:'/pages/lab/index?tab='+tab+'&symbol='+encodeURIComponent(this.id)})},
  data:{...u.flags(),busy:true,error:'',title:'报价',quote:{},status:'OpenD 未连接',connected:false,
    cycle:'D',periods:[['rt','分时'],['D','日K'],['W','周K'],['M','月K'],['1','1分'],['5','5分'],['15','15分']],
    more:'更多',tab:'book',tabs:[['book','五档盘口'],['ticks','逐笔成交'],['signal','策略信号']],

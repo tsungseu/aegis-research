@@ -30,7 +30,7 @@ function events(rows){
 }
 function wallet(a){
  if(!a.active)return a
- return {...a,nav:money(a.equity),pnl:change(a.profit),pct:u.pct(a.ret),tone:u.side(a.profit),available:money(a.cash),
+ return {...a,nav:money(a.equity),pnl:change(a.profit),pct:u.pct(a.ret),tone:u.side(a.profit),available:money(a.available??a.cash),
   held:money(a.marketValue),closed:change(a.realized),open:change(a.unrealized),feesText:amount(a.fees+a.slip),
   draw:u.pct(a.drawdown),history:events(a.history),positions:a.positions.map(p=>({...p,
     tone:u.side(p.pnl),quantity:numbers(p.qty),pnlText:change(p.pnl),pct:u.pct(p.ret),avgText:money(p.avg,4),

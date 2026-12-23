@@ -143,6 +143,10 @@ function update(root,v,i){
   if(a.hidden!==old.hidden)n.hidden=!!a.hidden
   if(a.src!==old.src)n.src=a.src
   if(a.ariaLabel)n.setAttribute('aria-label',a.ariaLabel)
+  for(const key of ['op','key','v']){
+    if(n._dataset[key]!==undefined&&n._dataset[key]!==null)n.dataset[key]=String(n._dataset[key])
+    else delete n.dataset[key]
+  }
   if(a.bindtap||a.catchtap){n.setAttribute('data-click',a.bindtap||a.catchtap);n.tabIndex=0}
   else if(old.bindtap||old.catchtap){n.removeAttribute('data-click');n.removeAttribute('tabindex')}
   if(v.tag==='wx-input'||v.tag==='wx-textarea'){
@@ -211,7 +215,10 @@ function route(url,mode){
   stack.push(page)
   view(page,true)
 }
-screen.addEventListener('scroll',()=>{if(screen.scrollTop+screen.clientHeight>=screen.scrollHeight-35)current.onReachBottom?.()})
+screen.addEventListener('scroll',()=>{
+  current?.onPageScroll?.({scrollTop:screen.scrollTop})
+  if(screen.scrollTop+screen.clientHeight>=screen.scrollHeight-35)current?.onReachBottom?.()
+})
 screen.addEventListener('touchstart',e=>{startY=screen.scrollTop<1?e.touches[0].clientY:0},{passive:true})
 screen.addEventListener('touchend',e=>{if(startY&&e.changedTouches[0].clientY-startY>92)current.onPullDownRefresh?.()},{passive:true})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&stack.length>1)back()})

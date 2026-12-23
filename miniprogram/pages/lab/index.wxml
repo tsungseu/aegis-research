@@ -1,0 +1,67 @@
+<view class="root lab {{red?'red':''}}">
+ <view class="top labtop" style="padding-top:{{top}}px;padding-right:{{gap}}px">
+  <view class="bar" style="height:{{navHeight}}px">
+   <view class="goback tap" bindtap="back" aria-label="返回">‹</view>
+   <view class="caption clip grow">{{caption}}</view>
+   <view class="flag {{online?'':'warm'}} tap" bindtap="command" data-op="sync" wx:if="{{!picking}}">{{busy?'同步中':!online?'重连':local?'本地模拟':'模拟'}}</view>
+  </view>
+ </view>
+ <view wx:if="{{picking}}" class="choices">
+  <view class="choice tap {{item.active?'blue':''}}" wx:for="{{options}}" wx:key="index" bindtap="command" data-op="choose" data-v="{{item.index}}"><text>{{item.title}}</text><text>{{item.active?'✓':'›'}}</text></view>
+ </view>
+ <block wx:else>
+  <scroll-view wx:if="{{!sheet}}" scroll-x class="scrollbar" scroll-into-view="item-{{tab}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+   <view class="tabs"><view class="tab {{tab===item[0]?'sel':''}}" wx:for="{{tabs}}" wx:key="*this" id="item-{{item[0]}}" data-op="tab" data-v="{{item[0]}}" bindtap="command">{{item[1]}}</view></view>
+  </scroll-view>
+  <view class="warning" wx:if="{{error}}"><text class="grow">{{error}}</text><view class="lnk" data-op="{{ready && online?'dismiss':'sync'}}" bindtap="command">{{ready && online?'关闭':'重试'}}</view></view>
+  <view wx:if="{{!ready && !error}}" class="waiting">正在读取交易工作台…</view>
+  <view wx:for="{{blocks}}" wx:for-item="b" wx:for-index="i" wx:key="index" class="box">
+   <view class="sub" wx:if="{{b.title}}">{{b.title}}</view>
+   <block wx:for="{{b.rows}}" wx:for-item="r" wx:for-index="j" wx:key="index">
+    <view wx:if="{{r.kind==='note'}}" class="explain {{r.tone}}">{{r.value}}</view>
+    <view wx:elif="{{r.kind==='pair'}}" class="item {{r.op?'tap':''}}" bindtap="command" data-op="{{r.op}}" data-v="{{r.v}}">
+     <view class="pair"><text class="k">{{r.title}}</text><text class="v {{r.tone}}">{{r.value}}</text><text wx:if="{{r.op}}" class="arrow">›</text></view>
+     <view wx:if="{{r.note}}" class="description">{{r.note}}</view>
+    </view>
+    <view wx:elif="{{r.kind==='metrics'}}" class="meters">
+     <view wx:for="{{r.items}}" wx:key="index" class="meter"><view>{{item[0]}}</view><text class="num {{item[2]}}">{{item[1]}}</text></view>
+    </view>
+    <view wx:elif="{{r.kind==='actions'||r.kind==='seg'}}" class="{{r.kind==='seg'?'switches':'ops'}}">
+     <view wx:for="{{r.items}}" wx:key="index" class="cmd tap {{item.tone}} {{item.disabled?'disabled':''}}" role="button" data-op="{{item.op}}" data-v="{{item.v}}" data-disabled="{{item.disabled}}" bindtap="command">{{item.title}}</view>
+    </view>
+    <view wx:elif="{{r.kind==='field'}}" class="formrow {{r.multiline?'multiline':''}}">
+     <text>{{r.title}}</text>
+     <textarea wx:if="{{r.multiline}}" class="edit area" value="{{r.value}}" data-key="{{r.key}}" data-scale="{{r.scale}}" placeholder="{{r.placeholder}}" maxlength="12000" bindinput="entry"/>
+     <input wx:else class="edit" type="{{r.type}}" value="{{r.value}}" data-key="{{r.key}}" data-scale="{{r.scale}}" placeholder="{{r.placeholder}}" maxlength="160" bindinput="entry"/>
+    </view>
+    <view wx:elif="{{r.kind==='pick'}}" class="formrow tap" bindtap="pick" data-i="{{i}}" data-j="{{j}}" data-key="{{r.key}}">
+     <text>{{r.title}}</text><text class="opt">{{r.value}}</text><text class="arrow">›</text>
+    </view>
+    <view wx:elif="{{r.kind==='toggle'}}" class="formrow tap" data-op="toggle" data-v="{{r.key}}" bindtap="command">
+     <text class="grow">{{r.title}}</text><text class="knob {{r.value?'on':''}}">{{r.value?'已开':'关闭'}}</text>
+    </view>
+    <view wx:elif="{{r.kind==='quote'}}" class="quote">
+     <view class="row"><text class="num sym">{{r.title}}</text><text class="grow clip muted">{{r.caption}}</text>
+      <view class="star tap {{r.star?'warm':''}}" bindtap="command" data-op="star">{{r.star?'★':'☆'}}</view>
+     </view>
+     <view class="qp num {{r.tone}}">{{r.value}}<text>{{r.move}}</text></view>
+    </view>
+    <view wx:elif="{{r.kind==='charts'}}" class="figures {{r.grid?'grid':''}}">
+     <view wx:for="{{r.items}}" wx:key="id" class="figure">
+      <view class="legend"><text>{{item.symbol}}</text> {{item.source}}</view>
+      <canvas type="2d" id="{{item.id}}" data-id="{{item.id}}" bindtouchstart="cross" bindtouchmove="cross" bindtouchend="release" bindtouchcancel="release" class="graph"/>
+     </view>
+    </view>
+    <canvas wx:elif="{{r.kind==='chart'}}" type="2d" id="{{r.id}}" data-id="{{r.id}}" bindtouchstart="cross" bindtouchmove="cross" bindtouchend="release" bindtouchcancel="release" class="graph"/>
+    <view wx:elif="{{r.kind==='progress'}}" class="gauge"><view style="width:{{r.progress}}%"></view></view>
+    <view wx:elif="{{r.kind==='months'}}" class="months">
+     <view class="cell {{item.tone}}" wx:for="{{r.items}}" wx:key="title">{{item.title}}<view class="num">{{item.value}}</view></view>
+    </view>
+   </block>
+  </view>
+  <view wx:if="{{indication}}" class="hint">{{indication}}</view>
+  <view wx:if="{{actions.length}}" class="labfoot">
+   <view wx:for="{{actions}}" wx:key="index" class="cmd tap {{item.tone}} {{item.disabled?'disabled':''}}" role="button" data-op="{{item.op}}" data-v="{{item.v}}" data-disabled="{{item.disabled}}" bindtap="command">{{item.title}}</view>
+  </view>
+ </block>
+</view>

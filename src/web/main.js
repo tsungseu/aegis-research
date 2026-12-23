@@ -6,7 +6,8 @@ import {filtered} from './quotes.js';
 import {teardown,resetTape,renderChart,quoteTitle,rangeTo,layerLabels,clearMeasure,toggleMeasure,indexChanged,saveChart} from './chart.js';
 
 const info={desk:'市场行情与信号',portfolio:'账户与调仓',research:'策略回测与复盘',paper:'虚拟美元账户'};
-const nav=[['desk','自选','star'],['portfolio','组合','wallet'],['research','研究','research'],['paper','模拟','order']];
+const nav=[['desk','自选','star'],['portfolio','组合','wallet'],['research','研究','research'],['paper','模拟','order'],['lab','量化','bolt']];
+let labApi;
 const names={hold:'持仓明细',plan:'调仓计划',analysis:'敞口分析'};
 const modals=new Set(['search','parameters','risk-input','premium','assets','detail','factors','help','edit-book','asset-add','confirm-remove','global','configure','groups']);
 const api={apply,accept,updatePage,openLayer,closeLayer,startTask,header,hideFly,selectSymbol,renderWatch,renderRisk,renderChart,footer,navigate};
@@ -34,7 +35,7 @@ function header(){
   const page=routes[active];
   $('#appbar').innerHTML=`<button class="brand" data-act="page" data-value="desk" title="Aegis Research · 自选行情"><img src="mark.svg" width="30" height="33" alt=""><span>Aegis <span class="wordmark">Research</span></span></button>
     <span class="separator brand-separator"></span>
-    <div class="crumb"><b>${page}</b>${icon('next',12)}${active==='paper'?'<span class="muted">美元账户</span>':`<button data-act="${active==='portfolio'?'edit-book':'parameters'}" class="muted" title="${esc(info[active])}">${active==='portfolio'?names[S.portfolio]:'ETF 轮动'}${active!=='portfolio'?icon('chevron',12):''}</button>`}</div>
+    <div class="crumb"><b>${page}</b>${icon('next',12)}${active==='lab'?'<span class="lx-beta">0.2.0 β</span>':active==='paper'?act('lab-open','量化工作台','打开量化工作台','board','lx-jump'):`<button data-act="${active==='portfolio'?'edit-book':'parameters'}" class="muted" title="${esc(info[active])}">${active==='portfolio'?names[S.portfolio]:'ETF 轮动'}${active!=='portfolio'?icon('chevron',12):''}</button>`}</div>
     <span class="spacer"></span>
     <div class="quick-add inline">${active==='paper'?act('paper-search',icon('search',16)+'<span>搜索股票或 ETF</span><kbd>Ctrl K</kbd>','搜索模拟证券 · Ctrl K','','find'):act('search',icon('search',16)+'<span>搜索代码、名称或市场</span><kbd>Ctrl K</kbd>','搜索自选与全球 ETF · Ctrl K','','find')}
     ${act('global',icon('plus',16)+'<span>全球 ETF</span>','搜索并添加全球 ETF','','btn primary global-btn')}</div>
@@ -126,6 +127,7 @@ async function apply(action,params={},message='',close=true){
 async function updatePage(){
   if(S.page==='paper'&&$('#paper')){frame();return paperApi?.sync();}
   paperApi?.leave();
+  labApi?.leave();
   teardown();purge($('#surface'));hideFly();
   frame();
   if(S.page==='desk'){
@@ -136,6 +138,10 @@ async function updatePage(){
   }else if(S.page==='paper'){
     paperApi??=await import('./paper.js');
     if(S.page==='paper')await paperApi.render(api);
+  }else if(S.page==='lab'){
+    labApi??=await import('./lab.js');
+    if(S.page==='lab')await labApi.render(S.labTab||'board',S.labSymbol||'');
+    S.labSymbol='';S.labTab='';
   }else{
     researchApi??=await import('./research.js');
     if(S.page==='research')await researchApi.render(api);
@@ -239,6 +245,10 @@ async function dispatch(action,v='',target=null){
   if(modals.has(action))return openLayer(action,v);
   switch(action){
     case 'close':return closeLayer();
+    case 'lab-open':{
+      const [section,symbol]=v.split('|');S.labTab=section;S.labSymbol=symbol||'';
+      return navigate('lab');
+    }
     case 'fly':return showFly(v,target);
     case 'logout':
       if(v==='all'&&!window.confirm('退出当前账户在所有设备上的登录？已开启的自动交易会继续运行。'))return;
@@ -347,6 +357,7 @@ document.addEventListener('change',e=>{
 });
 function shortcuts(e){
   if(!booted)return;
+  if(S.page==='lab'&&!S.modal&&labApi?.shortcut(e))return;
   if(e.key==='Escape'){
     if(S.flyout)hideFly();
     else if(S.modal)closeLayer();
@@ -361,7 +372,7 @@ function shortcuts(e){
   if(S.page==='paper'&&!$('#pp-review')?.hidden)return;
   if(e.target.matches('input,select,textarea,[contenteditable=true]'))return;
   if(e.key==='/'||(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();execute(S.page==='paper'?'paper-search':'search');return;}
-  if(e.altKey&&['1','2','3','4'].includes(e.key)){e.preventDefault();execute('page',nav[+e.key-1][0]);return;}
+  if(e.altKey&&['1','2','3','4','5'].includes(e.key)){e.preventDefault();execute('page',nav[+e.key-1][0]);return;}
   if(e.key==='?'&&!e.ctrlKey){execute('help');return;}
   if(e.target.matches('tr[data-act]')&&['Enter',' '].includes(e.key)){e.preventDefault();execute(e.target.dataset.act,e.target.dataset.value);return;}
   if(S.page==='desk'&&['ArrowUp','ArrowDown'].includes(e.key)&&e.target.id!=='grip'&&!e.defaultPrevented){
@@ -397,6 +408,7 @@ function lockScreen(){
   booted=false;clearTimeout(pollTimer);
   document.body.hidden=true;
   paperApi?.leave();
+  labApi?.leave();
   location.reload();
 }
 document.addEventListener('visibilitychange',syncAccount);

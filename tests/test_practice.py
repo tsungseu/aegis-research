@@ -178,7 +178,10 @@ class PaperTest(unittest.TestCase):
         self.pm['513100.SH']=.06
         self.fill(self.manual('513100.SH','sell','100'))
         self.assertIsNone(fx_to_usd('HKD',dates[-1],{}))
-        self.assertAlmostEqual(self.fill(self.manual('3033.HK','buy','100'))['orders'][0]['reference'],3*.85/7,places=5)
+        # HKEX trading arrangements for 3033 specify a board lot of 200.
+        with self.assertRaisesRegex(ValueError,'200'):
+            self.preview(self.manual('3033.HK','buy','100'))
+        self.assertAlmostEqual(self.fill(self.manual('3033.HK','buy','200'))['orders'][0]['reference'],3*.85/7,places=5)
     def test_split_dividend_and_refresh_no_double_count(self):
         self.claim();self.fill(self.manual(qty='1'))
         q,df,r=self.s.quotes.book(self.dm);old=self.state()

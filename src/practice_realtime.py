@@ -116,6 +116,7 @@ def validated(symbol, code, raw, meta, rates, feed, now):
              raw["last"]/raw["prev"]-1, meta.get("group",""), meta.get("premium",False))
     q.update(quoteAt=stamp.isoformat(timespec="milliseconds"), quoteEpoch=epoch,
              prev=raw["prev"], quoteVolume=raw["vol"], live=True)
+    q["verifiedLot"]=meta.get("verifiedLot",q.get("verifiedLot"))
     if not positive(q["price"]):
         return None, "价格低于模拟精度"
     return q, ""
@@ -154,8 +155,9 @@ def signals(dm, quotes, account, cfg, premiums, now, calendars=None):
         if day != cutoff:
             model["refresh"] = True
             raise Waiting("等待最近一个完整美股收盘日的日线")
-        _check_us(frame, day, cfg["mode"], dm.cfg["strategy"])
-        if cfg["mode"] == "global":
+        doc=cfg.get("doc")
+        _check_us(frame, day, cfg["mode"], dm.cfg["strategy"],doc)
+        if cfg["mode"] == "global" and not doc:
             for asset in [*dm.cfg["universe"], dm.cfg["defensive_asset"]]:
                 s = asset["symbol"]
                 if not dm._parquet_path(s).is_file() or s not in marks:
@@ -177,8 +179,26 @@ def signals(dm, quotes, account, cfg, premiums, now, calendars=None):
         initial["risk"] = {}
         nav, _ = valuation(account,{})
         initial["peak"] = nav
-        weights, reasons, exits, _, _ = allocation(dm, cfg["mode"], initial, marks, frame, nav,
-                                                  premiums, live_lines=model["lines"])
+        if doc:
+            from .strategy_model import latest,screen
+            from .lab_store import digest
+            obs=latest(dm,doc,marks,frame,rates,initial,cutoff)
+            scored=screen(dm,doc["rules"],doc["pool"],marks,obs,initial,days,nav,premiums)
+            weights,exits=scored["weights"],scored["exits"]
+            reasons={x["symbol"]:x["reason"] for x in scored["candidates"]}
+            model.update(doc=doc,keep=scored["keep"],candidates=scored["candidates"],snapshot=digest(obs))
+            for s,f in obs.items():
+                if f.get("stop") and f.get("close"):
+                    model["lines"][s]=f["stop"]/f["close"]
+            if scored["riskOnly"]:
+                raise Waiting("分组失效或没有适用标的")
+        else:
+            from .decision_log import freeze_candidates
+            trace={}
+            weights, reasons, exits, _, _ = allocation(dm, cfg["mode"], initial, marks, frame, nav,
+                                                      premiums, live_lines=model["lines"],trace=trace)
+            model["candidates"]=freeze_candidates(dm,cfg["mode"],marks,frame,account["holdings"],
+                                                 weights,trace,premiums,day)
         if any(s not in marks or not venue(s) for s in weights):
             raise Waiting("目标中含 OpenD 未覆盖的证券，暂停普通调仓")
         model.update(weights=weights,reasons=reasons,exits=exits)

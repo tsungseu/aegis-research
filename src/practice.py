@@ -15,6 +15,7 @@ import pandas as pd
 from .practice_quotes import PracticeQuotes, GROUPS
 from .practice_strategy import MODES, STRATEGIES, allocation
 from . import practice_sync as sync
+from .lab_store import available as spendable, sellable, check_holds, reconcile
 
 USD=1_000_000
 GIFT=1_000*USD
@@ -95,6 +96,8 @@ def set_selection(a,mode,scope,expected):
 
 
 def save(con,a):
+    reconcile(a)
+    check_holds(con,a)
     if a['cash']<0 or any(p['units']<=0 or p['cost']<0 for p in a['holdings'].values()):
         raise ValueError('资金或持仓核对失败，未执行')
     # Realised P/L plus the original deposit reconciles exactly to cash and remaining bases.
@@ -120,6 +123,9 @@ def actions(con,a,frame):
             ratio=D(str(b.split))
             before=p['units']
             if ratio!=1:
+                if a.get("holds"):
+                    from .order_bookkeeping import release
+                    release(con,a,"account","拆并股前撤销未成交余量",symbol=s)
                 n=int((ratio*before).quantize(D(1),rounding=ROUND))
                 if n<=0:raise ValueError(s+' 拆并股后不足最小单位，请核对公司行动')
                 p['units']=n
@@ -153,6 +159,26 @@ def valuation(a,marks):
     return nav,sorted(rows,key=lambda r:-r['marketValue'])
 
 
+def settle(con,a,marks,frame,*,live=False):
+    """Apply new daily entitlements even when the old account page is closed."""
+    if not a or not a["holdings"] or frame is None or frame.empty:
+        return
+    latest=str(frame.date.max().date())
+    if not any(p["quote"]["market"]=="US" and p["through"]<latest for p in a["holdings"].values()):
+        return
+    before=a["revision"]
+    actions(con,a,frame)
+    for symbol,p in a["holdings"].items():
+        q=marks.get(symbol)
+        if q and (q["day"]>p["quote"]["day"] or
+                  (not live and q["day"]==p["quote"]["day"] and not p["quote"].get("live"))):
+            p["quote"]=q
+    record_live(con,a)
+    if before!=a["revision"]:
+        from .lab_store import bump
+        bump(con)
+
+
 def observe(con,a,marks,df,options):
     if not a:return
     actions(con,a,df)
@@ -180,24 +206,30 @@ def observe(con,a,marks,df,options):
 def overview(con,a,marks):
     if not a:return dict(active=False,gift=1000,revision=0,positions=[],history=[],curve=[])
     nav,rows=valuation(a,marks)
+    for row in rows:
+        row['availableQty']=sellable(a,row['symbol'])/1000
+        row['reservedQty']=round(row['qty']-row['availableQty'],3)
     history=[dict(id=i,**json.loads(v)) for i,v in con.execute('SELECT id,record FROM events ORDER BY id DESC LIMIT 150')]
     points=[[d,usd(n)] for d,n in con.execute('SELECT day,nav FROM marks ORDER BY day')]
     return dict(active=True,opened=a['opened'],gift=1000,revision=a['revision'],cash=usd(a['cash']),equity=usd(nav),
                 marketValue=usd(nav-a['cash']),profit=usd(nav-GIFT),ret=nav/GIFT-1,drawdown=1-nav/max(nav,a['peak']),
                 realized=usd(a['realized']),unrealized=usd(nav-GIFT-a['realized']),
                 fees=usd(a['fees']),slip=usd(a['slip']),dividends=usd(a['distributions']),
+                available=usd(spendable(a)),reserved=usd(a['cash']-spendable(a)),
                 positions=rows,trades=a['trades'],history=history,curve=points[-120:])
 
 
 def trade(a,q,n,side,why):
     s=q['symbol'];p=a['holdings'].get(s)
+    if q["market"]=="HK" and q.get("verifiedLot") is False:
+        raise ValueError(s+" 未确认每手交易单位，暂时仅可观察")
     if side not in ('buy','sell') or not isinstance(n,int) or n<=0 or n%q['step']:
         raise ValueError(f"交易数量须为 {q['step']/1000:g} 股的整数倍")
     if p and q['day']<p['quote']['day']:raise ValueError(s+' 报价日期倒退，请先更新')
     fill,gross,fee,delta=cost(q,n,side)
     if gross<=0 or not delta:raise ValueError('交易金额过小')
-    if side=='buy' and a['cash']+delta<0:raise ValueError('可用虚拟资金不足，不能融资')
-    if side=='sell' and (not p or p['units']<n):raise ValueError('可卖股数不足，不能卖空')
+    if side=='buy' and spendable(a)+delta<0:raise ValueError('可用虚拟资金不足，不能融资或动用冻结金额')
+    if side=='sell' and (not p or sellable(a,s)<n):raise ValueError('可卖股数不足，不能卖空或动用冻结份额')
     if side=='buy' and not p and len(a['holdings'])>=MAX_LINES:raise ValueError('账户最多持有 100 只证券')
     a['cash']+=delta
     slip=abs(portion(price(q),n,1000)-gross)
@@ -221,6 +253,7 @@ def trade(a,q,n,side,why):
                 realized=usd(realized),cash=usd(a['cash']),why=why)
 
 def buy_rule(q,dm,premiums):
+    if q["market"]=="HK" and q.get("verifiedLot") is False:return '港股每手交易单位待核验，仅可观察'
     if not q.get('premium'):return ''
     v=premiums.get(q['symbol'])
     if v is None:return 'QDII 溢价待核验，请刷新溢价'
@@ -288,7 +321,8 @@ def plan(dm,initial,marks,df,premiums,intent,*,risk_only=False):
         if scope not in ('cash','all'):raise ValueError('资金范围无效')
         if any(r['frozen'] for r in rows):raise ValueError('部分持仓暂无可用报价，请补齐行情再试')
         caps=[] if risk_only else None
-        w,reasons,exits,notes,control=allocation(dm,mode,initial,marks,df,nav,premiums,protection=caps)
+        trace={}
+        w,reasons,exits,notes,control=allocation(dm,mode,initial,marks,df,nav,premiums,protection=caps,trace=trace)
         source=MODES[mode]
         full=scope=='all'
         if risk_only:
@@ -327,7 +361,7 @@ def plan(dm,initial,marks,df,premiums,intent,*,risk_only=False):
             buy=n-held.get(s,{}).get('units',0)
             if buy<=0:continue
             q=marks[s]
-            clipped=min(buy,affordable(q,a['cash']))
+            clipped=min(buy,affordable(q,spendable(a)))
             if clipped<buy:notes.append(s+' 已按可用现金向下取整')
             if clipped and -cost(q,clipped,'buy')[-1]>=USD:
                 items.append(trade(a,q,clipped,'buy',reasons.get(s,'策略增持')))
@@ -350,6 +384,11 @@ def plan(dm,initial,marks,df,premiums,intent,*,risk_only=False):
     choice_version=sync.selection(initial)['version'] if mode!='manual' else None
     info['ticket']=fingerprint(dict(owner=getattr(dm,'owner_id',None),started=initial['opened'],intent=intent,preview=checked,control=control,
                                     selection=choice_version,auto=initial.get('autoEpoch',0),risk=risk_only))
+    if mode!='manual':
+        from .decision_log import freeze_candidates
+        day=str(df.date.max().date())
+        info["audit"]=dict(day=day,riskBefore=initial["risk"],
+            candidates=freeze_candidates(dm,mode,marks,df,initial["holdings"],w,trace,premiums,day,risk_only))
     return info,a
 
 
@@ -371,9 +410,17 @@ def commit_batch(c,dm,marks,frame,quote,updated,intent,origin,*,automatic=None):
     if not automatic and intent['mode']!='manual':
         set_selection(updated,intent['mode'],intent['scope'],sync.selection(updated)['version'])
     extra={'automatic':True,**automatic} if automatic else {}
+    from .order_bookkeeping import book_legacy
+    from .decision_log import persist_batch
+    decision=persist_batch(c,dm,initial=updated,quote=quote,intent=intent,extra=extra,marks=marks,frame=frame)
     for item in quote['orders']:
-        log(c,dict(**item,time=now,source=quote['source'],batch=before,origin=origin,
-                   mode=intent['mode'],scope=intent.get('scope',''),**extra))
+        entry=dict(**item,time=now,source=quote['source'],batch=before,origin=origin,
+                   mode=intent['mode'],scope=intent.get('scope',''),**extra)
+        entry["decisionId"]=decision
+        entry.setdefault("quoteSource",marks.get(item["symbol"],{}).get("source","原始收盘参考"))
+        entry.setdefault("quoteAt",item["day"])
+        book_legacy(c,entry)
+        log(c,entry)
     if extra.get('execution')=='live' or quote.get('live'):
         record_live(c,updated)
     else:
@@ -392,6 +439,9 @@ class PracticeService:
 
     def request(self,dm,action,args,premiums=None,*,origin='本机'):
         from . import practice_auto as auto
+        from .lab_api import OPS, request as lab
+        if action in OPS:
+            return lab(dm,self.quotes,action,args,origin)
         if action=='paperAuto':
             return auto.configure(dm,self.quotes,args,origin,premiums)
         if action=='paperWatch':
@@ -493,8 +543,8 @@ class PracticeService:
                     if unavailable:block='等待有效的 OpenD 实时报价'
                     older=bool(held and q['day']<held['quote']['day'])
                     if older and not live:block='等待最新收盘行情，现有报价早于持仓估值'
-                    available.append(dict(**q,maxBuy=affordable(q,a['cash'] if a else GIFT)/1000 if not block else 0,
-                                          maxSell=held['units']/1000 if held else 0,note=block,waiting=unavailable,
+                    available.append(dict(**q,maxBuy=affordable(q,spendable(a) if a else GIFT)/1000 if not block else 0,
+                                          maxSell=sellable(a,q['symbol'])/1000 if held else 0,note=block,waiting=unavailable,
                                           staleHolding=older and not live))
                 version=sync.version(dm,a,premiums,self.quotes.source(dm))
                 if dm.fingerprint()!=market_key:version='refresh'

@@ -31,7 +31,7 @@ export const S={
   freq:'W-FRI', compare:false, begin:'', end:'', trial:null, modal:'', flyout:'', mobilePane:'',plots:null,
   working:false, queue:0, jobsDone:new Map(), pendingSync:false, lastModel:0, invalid:false
 };
-export const routes={desk:'自选行情',portfolio:'投资组合',research:'策略研究',paper:'模拟交易'};
+export const routes={desk:'自选行情',portfolio:'投资组合',research:'策略研究',paper:'模拟交易',lab:'量化工作台'};
 export const C={blue:'#2962FF',blue2:'#5689FF',up:'#089981',down:'#F23645',warn:'#FF9800',ink:'#D1D4DC',mute:'#787B86',
   surface:'#1E222D',bg:'#131722',grid:'#2A2E39',aqua:'#23BDB0',violet:'#AB85FE'};
 export const portfolioColors=['#3776FF','#22B8A4','#A482FF','#DFA651','#49ACEE','#9B789A'];

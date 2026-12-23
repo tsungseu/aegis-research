@@ -116,8 +116,12 @@ class Workspaces:
                     continue
                 with sync.store(SimpleNamespace(data_dir=directory, owner_id=user.uid), writing=False) as db:
                     active = enabled(db)
+                    pending = db.execute("SELECT 1 FROM holds WHERE scope='account' LIMIT 1").fetchone()
                 if active:
                     result.append(ensure_runner(self.manager(user)))
+                if pending:
+                    from .limit_worker import ensure
+                    ensure(self.manager(user))
             except Exception:
                 logging.error("部分用户的模拟任务无法恢复，已保持暂停。")
         return result
